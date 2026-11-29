@@ -9,7 +9,9 @@ import { FlightCamera } from "./flight/camera";
 import { TimeOfDay } from "./env/timeOfDay";
 import { Controls } from "./input";
 import { Hud } from "./ui/hud";
-import { SPAWN_POINTS, type SpawnPoint, ellipsoidToMsl, mslToEllipsoid } from "./geo";
+import { Minimap } from "./ui/minimap";
+import { TravelMenu, fillDestinationSelect } from "./ui/travel";
+import { BAY_BOUNDS, SPAWN_POINTS, type SpawnPoint, ellipsoidToMsl, mslToEllipsoid } from "./geo";
 import { type Vec3, add, deg, dot, normalize, scale } from "./vec";
 
 // CesiumJS loads its workers and assets from here (copied by vite-plugin-static-copy).
@@ -62,6 +64,12 @@ function spawnState(sp: SpawnPoint): FlightState {
     speed: 60,
     throttle: 0.5,
   };
+}
+
+function outsideBay(carto: Cesium.Cartographic): boolean {
+  const lon = Cesium.Math.toDegrees(carto.longitude);
+  const lat = Cesium.Math.toDegrees(carto.latitude);
+  return lon < BAY_BOUNDS.west || lon > BAY_BOUNDS.east || lat < BAY_BOUNDS.south || lat > BAY_BOUNDS.north;
 }
 
 function nearestSpawnName(carto: Cesium.Cartographic): string {
@@ -122,6 +130,8 @@ async function start(spawnIndex: number, token: string) {
   const camera = new FlightCamera(scene.camera);
   const controls = new Controls(scene.canvas);
   const hud = new Hud();
+  const minimap = new Minimap($<HTMLCanvasElement>("minimap"));
+  let menuOpen = false;
 
   let spawn = spawnIndex;
   let state = spawnState(SPAWN_POINTS[spawn]);
@@ -168,7 +178,20 @@ async function start(spawnIndex: number, token: string) {
   controls.on("KeyN", () => {
     spawn = (spawn + 1) % SPAWN_POINTS.length;
     respawn();
+    minimap.resetTrail();
   });
+  const travel = new TravelMenu(
+    $("travel"),
+    (i) => {
+      spawn = i;
+      respawn();
+      minimap.resetTrail();
+    },
+    (open) => (menuOpen = open),
+  );
+  controls.on("KeyM", () => travel.toggle());
+  controls.on("Escape", () => travel.open && travel.setOpen(false));
+  controls.on("KeyZ", () => minimap.toggleZoom());
 
   // Hold the plane still until the city around the spawn point has streamed in.
   plane.update(state, NO_INPUT, 0, 0, 0, true);
@@ -178,7 +201,10 @@ async function start(spawnIndex: number, token: string) {
     if (ready) return;
     ready = true;
     $("start").hidden = true;
-    if (!recording) hud.show();
+    if (!recording) {
+      hud.show();
+      minimap.show();
+    }
   };
   const removeLoaded = tileset.initialTilesLoaded.addEventListener(() => {
     removeLoaded();
@@ -191,7 +217,7 @@ async function start(spawnIndex: number, token: string) {
     const now = performance.now();
     const wallDt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    const dt = recording ? (simPaused ? 0 : fixedDt) : wallDt;
+    const dt = recording ? (simPaused ? 0 : fixedDt) : menuOpen ? 0 : wallDt;
     simTime += dt;
     frame++;
 
@@ -238,7 +264,12 @@ async function start(spawnIndex: number, token: string) {
           ? "STALL"
           : groundMsl !== undefined && ellipsoidToMsl(carto.height) - groundMsl < 60 && dot(state.forward, sky) < -0.1
             ? "PULL UP"
-            : "";
+            : outsideBay(carto)
+              ? "Leaving the Bay Area — press M to travel"
+              : "";
+    if (!recording && ready) {
+      minimap.draw(Cesium.Math.toDegrees(carto.longitude), Cesium.Math.toDegrees(carto.latitude), heading, simTime);
+    }
     hud.update({
       speedKt: state.speed * MS_TO_KT,
       altFt: ellipsoidToMsl(carto.height) * M_TO_FT,
@@ -259,6 +290,19 @@ async function start(spawnIndex: number, token: string) {
       camera,
       aircraft: plane,
       teleport,
+      /** Highest surface (MSL, from the 3D tiles) along a path from a point, sampled every stepM. */
+      async terrainProfile(lon: number, lat: number, heading: number, distM = 4000, stepM = 200) {
+        const start = Cesium.Cartesian3.fromDegrees(lon, lat, 0);
+        const { east, north } = eastNorth(toVec(start));
+        const h = Cesium.Math.toRadians(heading);
+        const dir = add(scale(east, Math.sin(h)), scale(north, Math.cos(h)));
+        const points: Cesium.Cartographic[] = [];
+        for (let d = 0; d <= distM; d += stepM) {
+          points.push(Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...add(toVec(start), scale(dir, d)))));
+        }
+        const sampled = await scene.sampleHeightMostDetailed(points, [plane.model]);
+        return sampled.map((c) => (c?.height === undefined ? null : Math.round(ellipsoidToMsl(c.height))));
+      },
       set autopilot(t: AutopilotTarget | null) {
         apTarget = t;
       },
@@ -313,7 +357,7 @@ async function start(spawnIndex: number, token: string) {
 
 function setupStartScreen() {
   const select = $<HTMLSelectElement>("spawn-select");
-  SPAWN_POINTS.forEach((sp, i) => select.add(new Option(sp.name, String(i))));
+  fillDestinationSelect(select);
   select.value = params.get("spawn") ?? "0";
 
   const tokenInput = $<HTMLInputElement>("token-input");

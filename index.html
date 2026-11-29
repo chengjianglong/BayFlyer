@@ -20,7 +20,15 @@
     </div>
     <div id="help" class="help" hidden>
       W/S throttle &middot; arrows or mouse: pitch &amp; roll &middot; A/D yaw &middot; C cockpit &middot; P photo orbit &middot;
-      T/G time &middot; R respawn &middot; N next spot &middot; click to capture mouse, Esc to release
+      T/G time &middot; M travel &middot; Z map zoom &middot; R respawn &middot; click to steer with mouse
+    </div>
+    <canvas id="minimap" class="minimap" hidden></canvas>
+    <div id="travel" class="travel" hidden>
+      <div class="travel-panel">
+        <h2>Fly to…</h2>
+        <div class="travel-regions"></div>
+        <p class="travel-hint">M or Esc to close</p>
+      </div>
     </div>
     <div id="caption" class="caption" style="opacity: 0">
       <div id="caption-title"></div>
@@ -33,7 +41,7 @@
     <div id="fade" class="fade" style="opacity: 0"></div>
     <div id="start" class="start">
       <h1>FlyBay</h1>
-      <p>Fly over the real San Francisco Bay.</p>
+      <p>Fly anywhere over the real San Francisco Bay Area.</p>
       <label>Start at <select id="spawn-select"></select></label>
       <label class="token">Cesium ion token (optional for testing)
         <input id="token-input" type="password" placeholder="Uses Cesium's demo token if empty" autocomplete="off" />

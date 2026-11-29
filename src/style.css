@@ -123,3 +123,61 @@ html, body {
 .title-sub { font-size: 24px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.9; }
 .fade { position: absolute; inset: 0; background: #000; pointer-events: none; }
 .hud[hidden], .help[hidden] { display: none; }
+
+/* Minimap */
+.minimap {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  width: 240px;
+  height: 280px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.minimap[hidden] { display: none; }
+@media (max-width: 640px) {
+  .minimap { width: 150px; height: 175px; }
+}
+
+/* Travel menu */
+.travel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 6, 12, 0.55);
+  backdrop-filter: blur(3px);
+}
+.travel[hidden] { display: none; }
+.travel-panel {
+  background: rgba(10, 18, 28, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 18px 22px;
+  width: min(980px, calc(100vw - 32px));
+  box-sizing: border-box;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+.travel-panel h2 { margin: 0 0 12px; font-size: 20px; }
+.travel-regions { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; }
+.travel-regions h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--hud-dim); }
+.travel-regions button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  margin-bottom: 4px;
+  border: 0;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  cursor: pointer;
+}
+.travel-regions button:hover { background: var(--accent); }
+.travel-hint { margin: 12px 0 0; font-size: 12px; color: rgba(232, 238, 244, 0.6); }
