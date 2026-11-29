@@ -1,0 +1,333 @@
+import * as Cesium from "cesium";
+import "cesium/Build/Cesium/Widgets/widgets.css";
+
+import { createWorld } from "./world";
+import { DEFAULT_PARAMS, type FlightInput, type FlightState, NO_INPUT, step } from "./flight/model";
+import { Aircraft } from "./flight/aircraft";
+import { type AutopilotTarget, autopilot } from "./flight/autopilot";
+import { FlightCamera } from "./flight/camera";
+import { TimeOfDay } from "./env/timeOfDay";
+import { Controls } from "./input";
+import { Hud } from "./ui/hud";
+import { SPAWN_POINTS, type SpawnPoint, ellipsoidToMsl, mslToEllipsoid } from "./geo";
+import { type Vec3, add, deg, dot, normalize, scale } from "./vec";
+
+// CesiumJS loads its workers and assets from here (copied by vite-plugin-static-copy).
+(window as unknown as { CESIUM_BASE_URL: string }).CESIUM_BASE_URL = new URL("./cesium/", location.href).href;
+
+const MS_TO_KT = 1.943844;
+const M_TO_FT = 3.28084;
+const RESPAWN_DELAY_S = 2;
+const TOKEN_KEY = "flybay.ionToken";
+
+const params = new URLSearchParams(location.search);
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+function storedToken(): string {
+  try {
+    return localStorage.getItem(TOKEN_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function saveToken(token: string) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    /* private mode: ignore */
+  }
+}
+
+const toVec = (c: Cesium.Cartesian3): Vec3 => [c.x, c.y, c.z];
+const skyAt = (p: Vec3): Vec3 => toVec(Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(new Cesium.Cartesian3(...p)));
+
+/** Local east/north unit vectors at an ECEF position. */
+function eastNorth(p: Vec3): { east: Vec3; north: Vec3 } {
+  const m = Cesium.Transforms.eastNorthUpToFixedFrame(new Cesium.Cartesian3(...p));
+  return {
+    east: [m[0], m[1], m[2]],
+    north: [m[4], m[5], m[6]],
+  };
+}
+
+function spawnState(sp: SpawnPoint): FlightState {
+  const position = toVec(Cesium.Cartesian3.fromDegrees(sp.lon, sp.lat, mslToEllipsoid(sp.heightMsl)));
+  const { east, north } = eastNorth(position);
+  const h = Cesium.Math.toRadians(sp.heading);
+  return {
+    position,
+    forward: normalize(add(scale(east, Math.sin(h)), scale(north, Math.cos(h)))),
+    up: skyAt(position),
+    speed: 60,
+    throttle: 0.5,
+  };
+}
+
+function nearestSpawnName(carto: Cesium.Cartographic): string {
+  let best = SPAWN_POINTS[0];
+  let bestD = Infinity;
+  for (const sp of SPAWN_POINTS) {
+    const d = Math.hypot(
+      (Cesium.Math.toDegrees(carto.longitude) - sp.lon) * Math.cos(carto.latitude),
+      Cesium.Math.toDegrees(carto.latitude) - sp.lat,
+    );
+    if (d < bestD) [best, bestD] = [sp, d];
+  }
+  return best.name;
+}
+
+const scratchSun = new Cesium.Cartesian3();
+const scratchMatrix = new Cesium.Matrix3();
+const WARM = new Cesium.Color(1.0, 0.68, 0.45);
+
+/**
+ * Drives the scene light from the real sun: intensity fades through dusk, colour warms near the horizon.
+ * Returns how dark it is (0 = day, 1 = night) for the aircraft lights.
+ */
+function updateSunLight(scene: Cesium.Scene, time: Cesium.JulianDate, sky: Vec3) {
+  const inertial = Cesium.Simon1994PlanetaryPositions.computeSunPositionInEarthInertialFrame(time, scratchSun);
+  const toFixed =
+    Cesium.Transforms.computeIcrfToFixedMatrix(time, scratchMatrix) ??
+    Cesium.Transforms.computeTemeToPseudoFixedMatrix(time, scratchMatrix);
+  const sunDir = Cesium.Cartesian3.normalize(Cesium.Matrix3.multiplyByVector(toFixed, inertial, scratchSun), scratchSun);
+  const sinElevation = dot(toVec(sunDir), sky);
+  const day = Cesium.Math.clamp((sinElevation + 0.06) / 0.18, 0, 1);
+  const warmth = Cesium.Math.clamp((0.35 - sinElevation) / 0.33, 0, 1);
+  const light = scene.light as Cesium.SunLight;
+  light.intensity = 0.06 + 2.2 * day * day * (3 - 2 * day);
+  light.color = Cesium.Color.lerp(Cesium.Color.WHITE, WARM, warmth, light.color ?? new Cesium.Color());
+  return { darkness: 1 - Cesium.Math.clamp((sinElevation + 0.1) / 0.15, 0, 1) };
+}
+
+async function start(spawnIndex: number, token: string) {
+  const status = $("start-status");
+  status.textContent = "Connecting to Google Photorealistic 3D Tiles…";
+
+  let world;
+  try {
+    world = await createWorld($("viewer"), token || undefined);
+  } catch (err) {
+    console.error(err);
+    status.textContent = `Could not load the 3D tiles: ${(err as Error).message}. Check the ion token.`;
+    ($("start-button") as HTMLButtonElement).disabled = false;
+    return;
+  }
+  const { viewer, tileset } = world;
+  const scene = viewer.scene;
+
+  const timeOfDay = new TimeOfDay(viewer, tileset, Number(params.get("time") ?? 14.5));
+  status.textContent = "Loading aircraft…";
+  const plane = await Aircraft.load(scene);
+  const camera = new FlightCamera(scene.camera);
+  const controls = new Controls(scene.canvas);
+  const hud = new Hud();
+
+  let spawn = spawnIndex;
+  let state = spawnState(SPAWN_POINTS[spawn]);
+  let crashedAt: number | undefined;
+  let groundMsl: number | undefined;
+  let frame = 0;
+  let ready = false;
+  let simTime = 0;
+
+  // Recording mode (?record): the page stops its own render loop and a script steps it one fixed
+  // frame at a time, waiting for tiles to stream in, so every captured frame is sharp.
+  const recording = params.has("record");
+  let fixedDt = 1 / 30;
+  let simPaused = false;
+  let apTarget: AutopilotTarget | null = null;
+  if (recording) viewer.useDefaultRenderLoop = false;
+
+  const respawn = () => {
+    state = spawnState(SPAWN_POINTS[spawn]);
+    crashedAt = undefined;
+    camera.reset();
+  };
+
+  const teleport = (sp: SpawnPoint, speed = 60, throttle = 0.5) => {
+    state = spawnState(sp);
+    state.speed = speed;
+    state.throttle = throttle;
+    crashedAt = undefined;
+    camera.reset();
+  };
+
+  controls.on("KeyC", () => {
+    camera.mode = camera.mode === "cockpit" ? "chase" : "cockpit";
+    plane.cockpitView = camera.mode === "cockpit";
+  });
+  controls.on("KeyP", () => {
+    camera.mode = camera.mode === "orbit" ? "chase" : "orbit";
+    plane.cockpitView = false;
+  });
+  if (params.get("camera") === "orbit") camera.mode = "orbit";
+  controls.on("KeyT", () => (timeOfDay.hours += 0.5));
+  controls.on("KeyG", () => (timeOfDay.hours -= 0.5));
+  controls.on("KeyR", respawn);
+  controls.on("KeyN", () => {
+    spawn = (spawn + 1) % SPAWN_POINTS.length;
+    respawn();
+  });
+
+  // Hold the plane still until the city around the spawn point has streamed in.
+  plane.update(state, NO_INPUT, 0, 0, 0, true);
+  camera.update(state, skyAt(state.position), 1);
+  status.textContent = "Streaming the Bay Area…";
+  const begin = () => {
+    if (ready) return;
+    ready = true;
+    $("start").hidden = true;
+    if (!recording) hud.show();
+  };
+  const removeLoaded = tileset.initialTilesLoaded.addEventListener(() => {
+    removeLoaded();
+    begin();
+  });
+  setTimeout(begin, 12000);
+
+  let last = performance.now();
+  scene.preUpdate.addEventListener(() => {
+    const now = performance.now();
+    const wallDt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    const dt = recording ? (simPaused ? 0 : fixedDt) : wallDt;
+    simTime += dt;
+    frame++;
+
+    const sky = skyAt(state.position);
+    const sun = updateSunLight(scene, viewer.clock.currentTime, sky);
+    let input: FlightInput = controls.read();
+    if (apTarget) {
+      const { east, north } = eastNorth(state.position);
+      const alt = ellipsoidToMsl(Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...state.position)).height);
+      input = autopilot(apTarget, state, sky, east, north, alt);
+    }
+
+    if (dt === 0) {
+      // Paused (recording, waiting for tiles): keep everything where it is.
+    } else if (ready && crashedAt === undefined) {
+      step(DEFAULT_PARAMS, state, input, sky, dt);
+
+      // Collision against the photogrammetry: sample the surface under the plane.
+      const carto = Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...state.position));
+      if (frame % 2 === 0) {
+        const h = scene.sampleHeight(carto, [plane.model]);
+        groundMsl = h === undefined ? undefined : ellipsoidToMsl(h);
+      }
+      const altMsl = ellipsoidToMsl(carto.height);
+      // The model origin sits ~1.3 m above the bottom of the wheels.
+      const hitSurface = groundMsl !== undefined && altMsl < groundMsl + 1.4;
+      if (hitSurface || altMsl < -5) {
+        crashedAt = simTime;
+      }
+    } else if (crashedAt !== undefined && simTime - crashedAt > RESPAWN_DELAY_S) {
+      respawn();
+    }
+
+    plane.update(state, crashedAt === undefined ? input : NO_INPUT, dt, simTime, sun.darkness, crashedAt === undefined);
+    camera.update(state, sky, dt);
+
+    const carto = Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...state.position));
+    const { east, north } = eastNorth(state.position);
+    const heading = (deg(Math.atan2(dot(state.forward, east), dot(state.forward, north))) + 360) % 360;
+    const warning =
+      crashedAt !== undefined
+        ? "CRASHED — respawning…"
+        : state.speed < DEFAULT_PARAMS.stallSpeed
+          ? "STALL"
+          : groundMsl !== undefined && ellipsoidToMsl(carto.height) - groundMsl < 60 && dot(state.forward, sky) < -0.1
+            ? "PULL UP"
+            : "";
+    hud.update({
+      speedKt: state.speed * MS_TO_KT,
+      altFt: ellipsoidToMsl(carto.height) * M_TO_FT,
+      heading,
+      throttlePct: state.throttle * 100,
+      time: timeOfDay.label(),
+      spawn: nearestSpawnName(carto),
+      warning,
+    });
+  });
+
+  // Hooks for automated checks and the browser console.
+  Object.assign(window, {
+    flybay: {
+      viewer,
+      tileset,
+      timeOfDay,
+      camera,
+      aircraft: plane,
+      teleport,
+      set autopilot(t: AutopilotTarget | null) {
+        apTarget = t;
+      },
+      setCameraMode(mode: "chase" | "cockpit" | "orbit") {
+        camera.mode = mode;
+        plane.cockpitView = mode === "cockpit";
+        camera.reset();
+      },
+      caption(title: string, subtitle = "", opacity = 1) {
+        $("caption-title").textContent = title;
+        $("caption-sub").textContent = subtitle;
+        $("caption").style.opacity = String(opacity);
+      },
+      titleCard(opacity: number) {
+        $("title-card").style.opacity = String(opacity);
+      },
+      fade(opacity: number) {
+        $("fade").style.opacity = String(opacity);
+      },
+      /**
+       * Recording: advance the simulation by dt and render, then keep rendering (simulation paused)
+       * until the visible tiles have loaded or maxWaitMs passes. Returns how long it waited.
+       */
+      async frame(dt = 1 / 30, maxWaitMs = 4000) {
+        fixedDt = dt;
+        simPaused = false;
+        viewer.render();
+        simPaused = true;
+        const t0 = performance.now();
+        while (performance.now() - t0 < maxWaitMs) {
+          await new Promise((r) => setTimeout(r, 15));
+          viewer.render();
+          if (tileset.tilesLoaded) break;
+        }
+        // Two more renders so post-processing and the environment map settle.
+        viewer.render();
+        viewer.render();
+        return performance.now() - t0;
+      },
+      get state() {
+        return state;
+      },
+      get crashed() {
+        return crashedAt !== undefined;
+      },
+      get ready() {
+        return ready;
+      },
+    },
+  });
+}
+
+function setupStartScreen() {
+  const select = $<HTMLSelectElement>("spawn-select");
+  SPAWN_POINTS.forEach((sp, i) => select.add(new Option(sp.name, String(i))));
+  select.value = params.get("spawn") ?? "0";
+
+  const tokenInput = $<HTMLInputElement>("token-input");
+  tokenInput.value = storedToken();
+  const button = $<HTMLButtonElement>("start-button");
+
+  const go = () => {
+    button.disabled = true;
+    const token = tokenInput.value.trim() || import.meta.env.VITE_CESIUM_ION_TOKEN || "";
+    saveToken(tokenInput.value.trim());
+    void start(Number(select.value), token);
+  };
+  button.addEventListener("click", go);
+  if (params.has("autostart")) go();
+}
+
+setupStartScreen();

@@ -1,0 +1,66 @@
+import * as Cesium from "cesium";
+
+export interface World {
+  viewer: Cesium.Viewer;
+  tileset: Cesium.Cesium3DTileset;
+}
+
+/** Creates the viewer and streams Google Photorealistic 3D Tiles through Cesium ion. */
+export async function createWorld(container: HTMLElement, ionToken: string | undefined): Promise<World> {
+  if (ionToken) Cesium.Ion.defaultAccessToken = ionToken;
+
+  const viewer = new Cesium.Viewer(container, {
+    globe: false, // Google tiles include the terrain
+    baseLayer: false,
+    baseLayerPicker: false,
+    geocoder: false,
+    homeButton: false,
+    sceneModePicker: false,
+    navigationHelpButton: false,
+    animation: false,
+    timeline: false,
+    fullscreenButton: false,
+    infoBox: false,
+    selectionIndicator: false,
+    skyAtmosphere: new Cesium.SkyAtmosphere(),
+    msaaSamples: 4,
+  });
+
+  const scene = viewer.scene;
+  scene.screenSpaceCameraController.enableInputs = false; // the game drives the camera
+  scene.highDynamicRange = true;
+  // Without a globe, the sky only follows the sun if we ask for it.
+  scene.atmosphere.dynamicLighting = Cesium.DynamicAtmosphereLightingType.SUNLIGHT;
+  scene.postProcessStages.fxaa.enabled = false;
+  const frustum = scene.camera.frustum as Cesium.PerspectiveFrustum;
+  frustum.fov = Cesium.Math.toRadians(70);
+  frustum.near = 0.5;
+  viewer.clock.shouldAnimate = false;
+
+  const tileset = await Cesium.createGooglePhotorealistic3DTileset(
+    // We use no geocoder at all, which satisfies Google's "Google geocoder only" requirement.
+    { onlyUsingWithGoogleGeocoder: true },
+    {
+      maximumScreenSpaceError: 12,
+      cacheBytes: 1536 * 1024 * 1024,
+      maximumCacheOverflowBytes: 1024 * 1024 * 1024,
+      dynamicScreenSpaceError: true,
+      foveatedScreenSpaceError: true,
+      preloadFlightDestinations: true,
+      skipLevelOfDetail: false,
+    },
+  );
+  scene.primitives.add(tileset);
+
+  // Soft sun shadows: the aircraft casts onto itself and onto the photogrammetry. The tiles only
+  // receive (they already contain baked shadows from the aerial capture).
+  viewer.shadows = true;
+  tileset.shadows = Cesium.ShadowMode.RECEIVE_ONLY;
+  const shadowMap = scene.shadowMap;
+  shadowMap.softShadows = true;
+  shadowMap.size = 4096;
+  shadowMap.maximumDistance = 1500;
+  shadowMap.darkness = 0.45;
+
+  return { viewer, tileset };
+}

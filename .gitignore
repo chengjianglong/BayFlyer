@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env.local
+.env.*.local
+.DS_Store
+*.log
+test-output/
+
+# Unreal (archived prototype in unreal/)
+unreal/Binaries/
+unreal/Intermediate/
+unreal/Saved/
+unreal/DerivedDataCache/
+unreal/Config/Secrets.ini
+renders/

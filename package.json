@@ -1,0 +1,31 @@
+{
+  "name": "flybay",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Photorealistic arcade flight over the San Francisco Bay, in the browser",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke.mjs",
+    "check:crash": "node scripts/crash-check.mjs",
+    "build:aircraft": "node scripts/aircraft/build.mjs",
+    "record:video": "node scripts/record-video.mjs"
+  },
+  "dependencies": {
+    "cesium": "^1.147.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "pngjs": "^7.0.0",
+    "puppeteer-core": "^24.43.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vite-plugin-static-copy": "^4.1.1",
+    "vitest": "^5.1.2"
+  }
+}

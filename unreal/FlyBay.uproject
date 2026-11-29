@@ -1,0 +1,18 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.6",
+	"Category": "",
+	"Description": "Photorealistic arcade flight over the San Francisco Bay",
+	"Modules": [
+		{
+			"Name": "FlyBay",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"AdditionalDependencies": [ "CesiumRuntime", "Engine", "EnhancedInput" ]
+		}
+	],
+	"Plugins": [
+		{ "Name": "CesiumForUnreal", "Enabled": true },
+		{ "Name": "EnhancedInput", "Enabled": true }
+	]
+}
