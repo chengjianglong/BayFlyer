@@ -59,3 +59,44 @@ export class TimeOfDay {
     return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
   }
 }
+
+/** UTC instant for a local Bay Area clock time today. */
+function pacificInstant(hoursLocal: number): Cesium.JulianDate {
+  const { y, m, d } = pacificToday();
+  const offset = pacificOffsetHours(new Date(Date.UTC(y, m - 1, d, 12)));
+  return Cesium.JulianDate.fromDate(new Date(Date.UTC(y, m - 1, d) + (hoursLocal - offset) * 3600 * 1000));
+}
+
+/** Sine of the sun's elevation over San Francisco at a local clock time today. */
+function sunSine(hoursLocal: number): number {
+  const time = pacificInstant(hoursLocal);
+  const inertial = Cesium.Simon1994PlanetaryPositions.computeSunPositionInEarthInertialFrame(time);
+  const toFixed = Cesium.Transforms.computeIcrfToFixedMatrix(time) ?? Cesium.Transforms.computeTemeToPseudoFixedMatrix(time);
+  const sun = Cesium.Cartesian3.normalize(Cesium.Matrix3.multiplyByVector(toFixed, inertial, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+  const up = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(Cesium.Cartesian3.fromDegrees(-122.42, 37.78));
+  return Cesium.Cartesian3.dot(sun, up);
+}
+
+/**
+ * Today's lighting presets for the Bay Area, from the real sun: sunrise glow, midday, golden hour
+ * (shortly before sunset) and early night. Hours are local clock time.
+ */
+export function lightingPresets(): { sunrise: number; midday: number; golden: number; night: number } {
+  let rise = 7, set = 17.5;
+  for (let h = 4; h < 10; h += 0.05) if (sunSine(h) > 0) { rise = h; break; }
+  for (let h = 21; h > 15; h -= 0.05) if (sunSine(h) > 0) { set = h; break; }
+  return {
+    sunrise: Math.round((rise + 0.3) * 4) / 4,
+    midday: Math.round(((rise + set) / 2 + 0.5) * 4) / 4,
+    golden: Math.round((set - 0.6) * 4) / 4,
+    night: Math.round((set + 1.75) * 4) / 4,
+  };
+}
+
+/** "4:30 PM" for a local hour. */
+export function formatClock(hoursLocal: number): string {
+  const h = Math.floor(hoursLocal) % 24;
+  const m = Math.round((hoursLocal - Math.floor(hoursLocal)) * 60);
+  const h12 = ((h + 11) % 12) + 1;
+  return `${h12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}

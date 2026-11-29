@@ -24,7 +24,7 @@ for (const name of DEVICES) {
   const tag = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
   await page.goto(base);
-  await page.waitForFunction(() => document.getElementById("spawn-select").options.length > 0);
+  await page.waitForFunction(() => document.querySelectorAll(".dest-card").length > 0);
   await page.screenshot({ path: `test-output/mobile/${tag}-0-start.png` });
   await page.tap("#start-button");
   await page.waitForFunction(() => window.bayflyer?.ready, null, { timeout: 120_000 });
@@ -168,8 +168,8 @@ for (const name of DEVICES) {
   await page.tap('[data-action="pause"]');
   await page.tap("#pause-end");
   await page.tap("#pause-end-yes");
-  await page.waitForFunction(() => !document.getElementById("start").hidden && !window.bayflyer, null, { timeout: 15000 }).catch(() => {});
-  check(await page.evaluate(() => !document.getElementById("start").hidden && !window.bayflyer), "End flight returns to the start screen");
+  await page.waitForFunction(() => !document.getElementById("start").hidden && !window.bayflyer?.ready, null, { timeout: 15000 }).catch(() => {});
+  check(await page.evaluate(() => !document.getElementById("start").hidden && !window.bayflyer?.ready), "End flight returns to the start screen");
 
   // Dropped map-tile downloads ("Failed to load resource") are network noise, not game errors.
   const net = errors.filter((e) => e.startsWith("Failed to load resource"));

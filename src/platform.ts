@@ -37,7 +37,13 @@ const PROFILES: Record<DeviceClass, Omit<QualityProfile, "device" | "touch">> = 
 
 export function qualityProfile(): QualityProfile {
   const { device, touch } = detectDevice();
-  const q = params.get("quality");
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem("bayflyer.quality");
+  } catch {
+    /* ignore */
+  }
+  const q = params.get("quality") ?? saved;
   const base = q === "low" ? PROFILES.phone : q === "medium" ? PROFILES.tablet : q === "high" ? PROFILES.desktop : PROFILES[device];
   return { device, touch, ...base };
 }

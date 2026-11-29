@@ -10,6 +10,10 @@ The aircraft is an original, fully detailed light plane, generated in code.
 
 ![BayFlyer: a light aircraft over the Golden Gate](docs/media/hero.jpg)
 
+<img src="docs/media/launch-screen.jpg" alt="BayFlyer launch screen: destination picker and time of day over a live 3D preview">
+
+<sub>The launch screen. Pick one of 23 destinations and a time of day; the live 3D preview behind the panel flies there and relights to match.</sub>
+
 ## Watch
 
 <a href="docs/media/bayflyer-bayarea-tour-720p.mp4">
@@ -95,7 +99,7 @@ BayFlyer runs in Safari on iPhone and iPad, with touch controls. You can also ad
 <table>
   <tr>
     <td width="40%"><img src="docs/media/mobile/iphone-landscape.jpg" alt="BayFlyer on iPhone, landscape"><br><sub><b>iPhone.</b> Virtual stick, throttle lever, and a compact HUD and minimap.</sub></td>
-    <td width="40%"><img src="docs/media/mobile/ipad-napa.jpg" alt="BayFlyer on iPad over Napa Valley"><br><sub><b>iPad.</b> Over Napa Valley.</sub></td>
+    <td width="40%"><img src="docs/media/mobile/ipad-launch.jpg" alt="BayFlyer launch screen on iPad"><br><sub><b>iPad.</b> Launch screen over Mt. Diablo.</sub></td>
     <td width="20%"><img src="docs/media/mobile/iphone-portrait.jpg" alt="BayFlyer on iPhone, portrait"><br><sub>Portrait works too.</sub></td>
   </tr>
 </table>
@@ -261,6 +265,13 @@ node scripts/region-tour.mjs          # flies to every destination via the trave
 - [ ] Live air traffic (adsb.lol / OpenSky, via a small CORS proxy)
 - [ ] Ships and animated water
 - [ ] Ring courses, minimap, settings
+
+## Developer
+
+BayFlyer is developed by **Chengjiang Long**.
+
+- Website: [https://www.chengjianglong.com/](https://www.chengjianglong.com/)
+- Email: [chengjiang.long@gmail.com](mailto:chengjiang.long@gmail.com)
 
 ## Credits
 

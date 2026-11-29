@@ -34,7 +34,7 @@ const check = (cond, msg) => {
 // Start a normal flight from the start screen.
 await page.goto(base);
 // Wait until the game's script has initialised the start screen (it fills the destination list).
-await page.waitForFunction(() => document.getElementById("spawn-select").options.length > 0);
+await page.waitForFunction(() => document.querySelectorAll(".dest-card").length > 0);
 await page.click("#start-button");
 await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 120_000 });
 await sleep(3000);
@@ -107,7 +107,7 @@ await page.waitForSelector("#pause-end-yes", { visible: true });
 await page.click("#pause-end-yes");
 await page.waitForSelector("#start-button");
 await sleep(1500);
-const ended = await page.evaluate(() => !document.getElementById("start").hidden && !window.bayflyer);
+const ended = await page.evaluate(() => !document.getElementById("start").hidden && !window.bayflyer?.ready);
 check(ended, "End flight returns to the start screen without resuming");
 
 console.log(errors.length ? `Page errors (${errors.length}):\n${[...new Set(errors)].slice(0, 10).join("\n")}` : "No page errors.");

@@ -14,7 +14,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function run(label, page, { tap, key }) {
   console.log(label);
   await page.goto(base);
-  await page.waitForFunction(() => document.getElementById("spawn-select").options.length > 0);
+  await page.waitForFunction(() => document.querySelectorAll(".dest-card").length > 0);
   await tap("#start-button");
   await page.waitForFunction(() => window.bayflyer?.ready);
   await page.evaluate(() => {

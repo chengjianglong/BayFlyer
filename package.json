@@ -1,7 +1,7 @@
 {
   "name": "bayflyer",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "BayFlyer: Fly above the San Francisco Bay Area.",
   "scripts": {
@@ -36,5 +36,11 @@
     "vite": "^8.4.0",
     "vite-plugin-static-copy": "^4.1.1",
     "vitest": "^5.1.2"
+  },
+  "author": "Chengjiang Long <chengjiang.long@gmail.com> (https://www.chengjianglong.com/)",
+  "homepage": "https://www.chengjianglong.com/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chengjianglong/BayFlyer.git"
   }
 }

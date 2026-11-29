@@ -1,0 +1,175 @@
+import { REGIONS, SPAWN_POINTS, type Region } from "../geo";
+import { formatClock, lightingPresets } from "../env/timeOfDay";
+
+export interface StartScreenOptions {
+  initialSpawn: number;
+  initialHours: number;
+  touch: boolean;
+  onDestination: (index: number) => void;
+  onTime: (hours: number) => void;
+  onTakeoff: () => void;
+}
+
+const QUALITY_KEY = "bayflyer.quality";
+const TOKEN_KEY = "bayflyer.ionToken";
+
+/** Small inline icons (currentColor), so the UI needs no icon font or image requests. */
+const ICONS: Record<string, string> = {
+  sunrise:
+    '<svg viewBox="0 0 24 24"><path d="M3 18h18M6.3 13.5a6 6 0 0 1 11.4 0M12 3v4M4.2 8.2l2 2M19.8 8.2l-2 2M8 21h8"/></svg>',
+  midday:
+    '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  golden:
+    '<svg viewBox="0 0 24 24"><path d="M3 17h18M7 17a5 5 0 0 1 10 0M12 7V4M5.6 10.6 4 9M18.4 10.6 20 9M7 21h10"/></svg>',
+  night: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>',
+  plane:
+    '<svg viewBox="0 0 24 24"><path d="M2.5 13.5 21 6.5c.8-.3 1.4.6.8 1.2L16 13l1 7-2.5 1-3-6-4.5 3.5V21l-2 .5-.5-4-3.5-1.5 1-1.5Z"/></svg>',
+};
+
+/**
+ * The launch screen: brand, destination picker by region, lighting presets, Take off, settings.
+ * The live 3D preview behind it is driven through the callbacks.
+ */
+export class StartScreen {
+  private spawn: number;
+  private hours: number;
+  private region: Region;
+  private readonly button: HTMLButtonElement;
+  private readonly status: HTMLElement;
+
+  constructor(private readonly opts: StartScreenOptions) {
+    this.spawn = opts.initialSpawn;
+    this.hours = opts.initialHours;
+    this.region = SPAWN_POINTS[this.spawn].region ?? "San Francisco";
+    this.button = document.getElementById("start-button") as HTMLButtonElement;
+    this.status = document.getElementById("start-status")!;
+
+    this.button.insertAdjacentHTML("afterbegin", `<span class="takeoff-icon">${ICONS.plane}</span>`);
+    this.button.addEventListener("click", () => opts.onTakeoff());
+
+    this.buildRegions();
+    this.buildTimeOfDay();
+    this.buildSettings();
+    document.getElementById("controls-hint")!.innerHTML = opts.touch
+      ? "<b>Touch</b> &nbsp;Left thumb steers &middot; right thumb sets throttle &middot; <b>❚❚</b> pauses"
+      : "<b>Keyboard</b> &nbsp;W/S throttle &middot; arrows or mouse steer &middot; A/D yaw &middot; Esc pauses";
+    this.renderDestinations();
+    this.updateCaption();
+  }
+
+  get selectedSpawn() {
+    return this.spawn;
+  }
+
+  get selectedHours() {
+    return this.hours;
+  }
+
+  /** Status line under the button; `canTakeOff` enables the button. */
+  setStatus(text: string, canTakeOff: boolean) {
+    this.status.textContent = text;
+    this.button.disabled = !canTakeOff;
+  }
+
+  private buildRegions() {
+    const tabs = document.getElementById("region-tabs")!;
+    for (const region of REGIONS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.role = "tab";
+      b.textContent = region;
+      b.dataset.region = region;
+      b.addEventListener("click", () => {
+        this.region = region;
+        this.renderDestinations();
+      });
+      tabs.append(b);
+    }
+  }
+
+  private renderDestinations() {
+    for (const tab of document.querySelectorAll<HTMLButtonElement>("#region-tabs button")) {
+      const on = tab.dataset.region === this.region;
+      tab.classList.toggle("active", on);
+      tab.ariaSelected = String(on);
+    }
+    const list = document.getElementById("dest-list")!;
+    list.replaceChildren();
+    SPAWN_POINTS.forEach((sp, i) => {
+      if (sp.region !== this.region) return;
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "dest-card";
+      card.dataset.spawn = String(i);
+      card.classList.toggle("selected", i === this.spawn);
+      card.innerHTML = `<span class="dest-name"></span><span class="dest-blurb"></span>`;
+      card.querySelector(".dest-name")!.textContent = sp.name;
+      card.querySelector(".dest-blurb")!.textContent = sp.blurb ?? "";
+      card.addEventListener("click", () => {
+        this.spawn = i;
+        for (const c of list.querySelectorAll(".dest-card")) c.classList.toggle("selected", c === card);
+        this.updateCaption();
+        this.opts.onDestination(i);
+      });
+      list.append(card);
+    });
+  }
+
+  private buildTimeOfDay() {
+    const presets = lightingPresets();
+    const labels: [keyof typeof presets, string][] = [
+      ["sunrise", "Sunrise"],
+      ["midday", "Midday"],
+      ["golden", "Golden hour"],
+      ["night", "Night"],
+    ];
+    const group = document.getElementById("tod")!;
+    // Start on whichever preset is closest to the initial time.
+    const closest = labels.reduce((a, b) => (Math.abs(presets[b[0]] - this.hours) < Math.abs(presets[a[0]] - this.hours) ? b : a))[0];
+    for (const [key, label] of labels) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.role = "radio";
+      b.dataset.tod = key;
+      b.innerHTML = `${ICONS[key]}<span>${label}</span><small>${formatClock(presets[key])}</small>`;
+      b.classList.toggle("active", key === closest);
+      b.addEventListener("click", () => {
+        this.hours = presets[key];
+        for (const o of group.querySelectorAll("button")) o.classList.toggle("active", o === b);
+        this.updateCaption();
+        this.opts.onTime(this.hours);
+      });
+      group.append(b);
+    }
+  }
+
+  private buildSettings() {
+    const read = (k: string) => {
+      try {
+        return localStorage.getItem(k) ?? "";
+      } catch {
+        return "";
+      }
+    };
+    const token = document.getElementById("token-input") as HTMLInputElement;
+    const quality = document.getElementById("quality-select") as HTMLSelectElement;
+    token.value = read(TOKEN_KEY);
+    quality.value = read(QUALITY_KEY);
+    document.getElementById("settings-apply")!.addEventListener("click", () => {
+      try {
+        localStorage.setItem(TOKEN_KEY, token.value.trim());
+        if (quality.value) localStorage.setItem(QUALITY_KEY, quality.value);
+        else localStorage.removeItem(QUALITY_KEY);
+      } catch {
+        /* ignore */
+      }
+      location.reload(); // the 3D world is created with these settings
+    });
+  }
+
+  private updateCaption() {
+    const sp = SPAWN_POINTS[this.spawn];
+    document.getElementById("preview-name")!.textContent = sp.name;
+    document.getElementById("preview-meta")!.textContent = `${sp.region ?? ""} · ${formatClock(this.hours)} · live preview`;
+  }
+}

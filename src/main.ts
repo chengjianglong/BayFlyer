@@ -16,7 +16,9 @@ import { TouchControls } from "./ui/touch";
 import { qualityProfile } from "./platform";
 import { FlightAudio } from "./audio/flightAudio";
 import { type SavedFlight, clearFlight, loadFlight, saveFlight } from "./session";
-import { TravelMenu, fillDestinationSelect } from "./ui/travel";
+import { TravelMenu } from "./ui/travel";
+import { StartScreen } from "./ui/startScreen";
+import { lightingPresets } from "./env/timeOfDay";
 import { BAY_BOUNDS, SPAWN_POINTS, type SpawnPoint, ellipsoidToMsl, mslToEllipsoid } from "./geo";
 import { type Vec3, add, deg, dot, normalize, scale } from "./vec";
 
@@ -39,13 +41,6 @@ function storedToken(): string {
   }
 }
 
-function saveToken(token: string) {
-  try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-  } catch {
-    /* private mode: ignore */
-  }
-}
 
 const toVec = (c: Cesium.Cartesian3): Vec3 => [c.x, c.y, c.z];
 const skyAt = (p: Vec3): Vec3 => toVec(Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(new Cesium.Cartesian3(...p)));
@@ -118,7 +113,21 @@ const quality = qualityProfile();
 const audio = new FlightAudio();
 if (quality.touch) document.body.classList.add("touch-ui");
 
-async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
+interface StartOptions {
+  /** Launch-screen mode: the world loads behind the start panel and the camera orbits the parked aircraft. */
+  preview?: boolean;
+  hours?: number;
+  onPreviewReady?: () => void;
+}
+
+/** What the launch screen can do with the live preview. */
+interface PreviewController {
+  setDestination(index: number): void;
+  setTime(hours: number): void;
+  takeoff(): void;
+}
+
+async function start(spawnIndex: number, token: string, resume?: SavedFlight, opts: StartOptions = {}): Promise<PreviewController | undefined> {
   const status = $("start-status");
   status.textContent = "Connecting to Google Photorealistic 3D Tiles…";
 
@@ -129,12 +138,12 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
     console.error(err);
     status.textContent = `Could not load the 3D tiles: ${(err as Error).message}. Check the ion token.`;
     ($("start-button") as HTMLButtonElement).disabled = false;
-    return;
+    return undefined;
   }
   const { viewer, tileset } = world;
   const scene = viewer.scene;
 
-  const timeOfDay = new TimeOfDay(viewer, resume?.hours ?? Number(params.get("time") ?? 14.5));
+  const timeOfDay = new TimeOfDay(viewer, resume?.hours ?? opts.hours ?? Number(params.get("time") ?? 14.5));
   const look = new PhotoLook(tileset);
   if (params.get("water") === "0") look.water = false;
   status.textContent = "Loading aircraft…";
@@ -316,7 +325,25 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
   plane.update(state, NO_INPUT, 0, 0, 0, true);
   camera.update(state, skyAt(state.position), 1);
   status.textContent = "Streaming the Bay Area…";
+  // Launch screen: park the aircraft at the destination and orbit it slowly.
+  const preview = !!opts.preview;
+  if (preview) {
+    camera.mode = "orbit";
+    Object.assign(camera.orbit, { yaw: 150, pitch: 14, distance: 18, autoRotate: true });
+    // The orbiting camera never stops turning, and by default Cesium skips tile requests while the
+    // view is moving: the city would never load behind the launch panel.
+    tileset.cullRequestsWhileMoving = false;
+  }
+  let previewAnnounced = false;
   const begin = () => {
+    if (preview && !ready) {
+      if (!previewAnnounced) opts.onPreviewReady?.();
+      previewAnnounced = true;
+      return;
+    }
+    enterFlight();
+  };
+  const enterFlight = () => {
     if (ready) return;
     ready = true;
     $("start").hidden = true;
@@ -513,6 +540,9 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
       get crashed() {
         return crashedAt !== undefined;
       },
+      get previewing() {
+        return preview && !ready;
+      },
       get paused() {
         return pauseOpen;
       },
@@ -521,34 +551,85 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
       },
     },
   });
+
+  return {
+    setDestination(index: number) {
+      if (ready) return;
+      spawn = index;
+      state = spawnState(SPAWN_POINTS[spawn]);
+      camera.reset();
+    },
+    setTime(hours: number) {
+      timeOfDay.hours = hours;
+    },
+    takeoff() {
+      if (ready) return;
+      // Fresh start at the chosen destination, from behind the aircraft.
+      state = spawnState(SPAWN_POINTS[spawn]);
+      camera.mode = "chase";
+      camera.orbit.autoRotate = false;
+      tileset.cullRequestsWhileMoving = true;
+      plane.cockpitView = false;
+      camera.reset();
+      touch?.setThrottleLever(state.throttle, true);
+      minimap.resetTrail();
+      enterFlight();
+    },
+  };
 }
 
 function setupStartScreen() {
-  const select = $<HTMLSelectElement>("spawn-select");
-  fillDestinationSelect(select);
-  select.value = params.get("spawn") ?? "0";
+  const token = storedToken() || import.meta.env.VITE_CESIUM_ION_TOKEN || "";
+  const initialSpawn = Math.min(Math.max(Number(params.get("spawn") ?? 0), 0), SPAWN_POINTS.length - 1);
 
-  const tokenInput = $<HTMLInputElement>("token-input");
-  tokenInput.value = storedToken();
-  const button = $<HTMLButtonElement>("start-button");
-
-  const go = (resume?: SavedFlight) => {
-    button.disabled = true;
-    void audio.start(); // inside the click/tap: browsers only allow sound after a user gesture
-    const token = tokenInput.value.trim() || import.meta.env.VITE_CESIUM_ION_TOKEN || "";
-    saveToken(tokenInput.value.trim());
-    void start(resume?.spawn ?? Number(select.value), token, resume);
-  };
-  button.addEventListener("click", () => {
-    clearFlight();
-    go();
-  });
   // A flight in progress survives reloads: pick it straight back up.
   const saved = params.has("record") || params.has("autostart") ? undefined : loadFlight();
   if (saved) {
+    document.body.classList.add("resuming");
     $("start-status").textContent = "Resuming your flight…";
-    go(saved);
-  } else if (params.has("autostart")) go();
+    void start(saved.spawn, token, saved);
+    return;
+  }
+  // Scripted runs (tests, video recording) skip the launch screen.
+  if (params.has("autostart") || params.has("record")) {
+    void start(initialSpawn, token);
+    return;
+  }
+
+  // The launch screen, with the live Bay Area behind it.
+  const initialHours = params.has("time") ? Number(params.get("time")) : lightingPresets().golden;
+  let controller: PreviewController | undefined;
+  let takeoffRequested = false;
+  const screen = new StartScreen({
+    initialSpawn,
+    initialHours,
+    touch: quality.touch,
+    onDestination: (i) => controller?.setDestination(i),
+    onTime: (h) => controller?.setTime(h),
+    onTakeoff: () => {
+      void audio.start(); // inside the tap/click: browsers only allow sound after a user gesture
+      clearFlight();
+      if (controller) controller.takeoff();
+      else {
+        takeoffRequested = true;
+        screen.setStatus("Taking off as soon as the Bay Area has loaded…", false);
+      }
+    },
+  });
+  screen.setStatus("Loading the Bay Area…", true);
+  void start(initialSpawn, token, undefined, {
+    preview: true,
+    hours: initialHours,
+    onPreviewReady: () => screen.setStatus("Ready for takeoff", true),
+  }).then((c) => {
+    controller = c;
+    if (!c) return;
+    // Apply anything picked while the world was loading.
+    c.setDestination(screen.selectedSpawn);
+    c.setTime(screen.selectedHours);
+    if (takeoffRequested) c.takeoff();
+    else screen.setStatus("Streaming the Bay Area…", true);
+  });
 }
 
 setupStartScreen();
