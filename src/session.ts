@@ -14,6 +14,7 @@ export interface SavedFlight {
   spawn: number;
   hours: number;
   camera: CameraMode;
+  weather?: import("./env/weather").WeatherId;
   savedAt: number;
 }
 

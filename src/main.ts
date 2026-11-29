@@ -9,6 +9,7 @@ import { type AutopilotTarget, autopilot } from "./flight/autopilot";
 import { FlightCamera } from "./flight/camera";
 import { TimeOfDay } from "./env/timeOfDay";
 import { PhotoLook } from "./env/look";
+import { WEATHER, Weather, type WeatherId } from "./env/weather";
 import { Controls } from "./input";
 import { Hud } from "./ui/hud";
 import { Minimap } from "./ui/minimap";
@@ -94,7 +95,7 @@ const WARM = new Cesium.Color(1.0, 0.68, 0.45);
  * Drives the scene light from the real sun: intensity fades through dusk, colour warms near the horizon.
  * Returns how dark it is (0 = day, 1 = night) for the aircraft lights.
  */
-function updateSunLight(scene: Cesium.Scene, time: Cesium.JulianDate, sky: Vec3) {
+function updateSunLight(scene: Cesium.Scene, time: Cesium.JulianDate, sky: Vec3, overcast = 0) {
   const inertial = Cesium.Simon1994PlanetaryPositions.computeSunPositionInEarthInertialFrame(time, scratchSun);
   const toFixed =
     Cesium.Transforms.computeIcrfToFixedMatrix(time, scratchMatrix) ??
@@ -104,9 +105,29 @@ function updateSunLight(scene: Cesium.Scene, time: Cesium.JulianDate, sky: Vec3)
   const day = Cesium.Math.clamp((sinElevation + 0.06) / 0.18, 0, 1);
   const warmth = Cesium.Math.clamp((0.35 - sinElevation) / 0.33, 0, 1);
   const light = scene.light as Cesium.SunLight;
-  light.intensity = 0.06 + 2.2 * day * day * (3 - 2 * day);
+  light.intensity = (0.06 + 2.2 * day * day * (3 - 2 * day)) * (1 - 0.55 * overcast);
   light.color = Cesium.Color.lerp(Cesium.Color.WHITE, WARM, warmth, light.color ?? new Cesium.Color());
   return { darkness: 1 - Cesium.Math.clamp((sinElevation + 0.1) / 0.15, 0, 1), sinElevation };
+}
+
+const WEATHER_KEY = "bayflyer.weather";
+function initialWeather(): WeatherId {
+  const fromUrl = params.get("weather") as WeatherId | null;
+  if (fromUrl && WEATHER.some((w) => w.id === fromUrl)) return fromUrl;
+  try {
+    const saved = localStorage.getItem(WEATHER_KEY) as WeatherId | null;
+    if (saved && WEATHER.some((w) => w.id === saved)) return saved;
+  } catch {
+    /* ignore */
+  }
+  return "clear";
+}
+function saveWeather(id: WeatherId) {
+  try {
+    localStorage.setItem(WEATHER_KEY, id);
+  } catch {
+    /* ignore */
+  }
 }
 
 const quality = qualityProfile();
@@ -117,6 +138,7 @@ interface StartOptions {
   /** Launch-screen mode: the world loads behind the start panel and the camera orbits the parked aircraft. */
   preview?: boolean;
   hours?: number;
+  weather?: WeatherId;
   onPreviewReady?: () => void;
 }
 
@@ -124,6 +146,7 @@ interface StartOptions {
 interface PreviewController {
   setDestination(index: number): void;
   setTime(hours: number): void;
+  setWeather(id: WeatherId): void;
   takeoff(): void;
 }
 
@@ -146,6 +169,8 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
   const timeOfDay = new TimeOfDay(viewer, resume?.hours ?? opts.hours ?? Number(params.get("time") ?? 14.5));
   const look = new PhotoLook(tileset);
   if (params.get("water") === "0") look.water = false;
+  const weather = new Weather(scene, look);
+  weather.set(resume?.weather ?? opts.weather ?? initialWeather());
   status.textContent = "Loading aircraft…";
   const plane = await Aircraft.load(scene, quality.environmentMap);
   const camera = new FlightCamera(scene.camera);
@@ -333,6 +358,21 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
   };
   soundLabel();
   controls.on("KeyU", toggleSound);
+
+  // Weather: F, or the pause menu, cycles Clear -> Hazy -> Marine layer -> Overcast.
+  const weatherLabel = () => ($("pause-weather").textContent = `Weather: ${weather.current.label}`);
+  const cycleWeather = () => {
+    const w = weather.next();
+    saveWeather(w.id);
+    weatherLabel();
+    const toast = $("view-toast");
+    toast.textContent = `Weather: ${w.label}`;
+    toast.classList.add("show");
+    window.setTimeout(() => toast.classList.remove("show"), 2200);
+  };
+  weatherLabel();
+  controls.on("KeyF", cycleWeather);
+  $("pause-weather").addEventListener("click", cycleWeather);
   $("pause-sound").addEventListener("click", toggleSound);
   $("end-flight").addEventListener("click", () => setPaused(true, true));
   if (resume) {
@@ -422,8 +462,9 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     frame++;
 
     const sky = skyAt(state.position);
-    const sun = updateSunLight(scene, viewer.clock.currentTime, sky);
+    const sun = updateSunLight(scene, viewer.clock.currentTime, sky, weather.current.overcast);
     look.update(scene, sun.sinElevation, sun.darkness);
+    weather.update(sun.sinElevation);
     let input: FlightInput = controls.read();
     if (touch) {
       const t = touch.read();
@@ -469,7 +510,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
 
     // Save the flight every second so a reload resumes it.
     if (!recording && ready && crashedAt === undefined && Math.floor(simTime) !== Math.floor(simTime - dt)) {
-      saveFlight({ state, spawn, hours: timeOfDay.hours, camera: camera.mode });
+      saveFlight({ state, spawn, hours: timeOfDay.hours, camera: camera.mode, weather: weather.current.id });
     }
 
     plane.update(state, crashedAt === undefined ? input : NO_INPUT, dt, simTime, sun.darkness, crashedAt === undefined);
@@ -521,6 +562,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
       tileset,
       timeOfDay,
       look,
+      weather,
       quality,
       audio,
       camera,
@@ -637,6 +679,10 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     setTime(hours: number) {
       timeOfDay.hours = hours;
     },
+    setWeather(id: WeatherId) {
+      weather.set(id);
+      saveWeather(id);
+    },
     takeoff() {
       if (ready) return;
       // Fresh start at the chosen destination, from behind the aircraft.
@@ -681,6 +727,8 @@ function setupStartScreen() {
     touch: quality.touch,
     onDestination: (i) => controller?.setDestination(i),
     onTime: (h) => controller?.setTime(h),
+    initialWeather: initialWeather(),
+    onWeather: (id) => controller?.setWeather(id),
     onTakeoff: () => {
       void audio.start(); // inside the tap/click: browsers only allow sound after a user gesture
       clearFlight();
@@ -702,6 +750,7 @@ function setupStartScreen() {
     // Apply anything picked while the world was loading.
     c.setDestination(screen.selectedSpawn);
     c.setTime(screen.selectedHours);
+    c.setWeather(screen.selectedWeather);
     if (takeoffRequested) c.takeoff();
     else screen.setStatus("Streaming the Bay Area…", true);
   });

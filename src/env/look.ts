@@ -29,6 +29,7 @@ export class PhotoLook {
         u_geoid: { type: Cesium.UniformType.FLOAT, value: -32 },
         u_hazeDistance: { type: Cesium.UniformType.FLOAT, value: 38000 },
         u_water: { type: Cesium.UniformType.FLOAT, value: 1 },
+        u_sunStrength: { type: Cesium.UniformType.FLOAT, value: 1 },
       },
       fragmentShaderText: /* glsl */ `
         // Value noise with analytic derivatives (after Inigo Quilez). Returns (value, d/dx, d/dy).
@@ -69,7 +70,7 @@ export class PhotoLook {
           float h = clamp(dot(dirEC, upEC), 0.0, 1.0);
           vec3 sky = mix(u_horizon, u_zenith, pow(h, 0.45));
           float sunGlow = pow(max(dot(dirEC, sunEC), 0.0), 8.0);
-          return sky + u_sunColor * sunGlow * 0.35;
+          return sky + u_sunColor * sunGlow * 0.35 * u_sunStrength;
         }
 
         void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
@@ -141,7 +142,7 @@ export class PhotoLook {
             vec3 chroma = color / max(luma, 1e-3);
             vec3 deep = vec3(0.014, 0.046, 0.05); // blue-green, like the Bay and the open Pacific
             vec3 body = mix(deep, deep * chroma * 0.9 * (0.7 + 0.6 * clamp(luma / 0.1, 0.0, 1.5)), 0.25 * (1.0 - submerged)) * tint;
-            vec3 water = mix(body, skyRefl, fresnel) + u_sunColor * glint;
+            vec3 water = mix(body, skyRefl, fresnel) + u_sunColor * glint * u_sunStrength;
             result = mix(land, water, waterMask);
           }
 
@@ -156,6 +157,12 @@ export class PhotoLook {
       `,
     });
     tileset.customShader = this.shader;
+  }
+
+  /** Weather: haze distance (m) and how much direct sun gets through (0 overcast .. 1 clear). */
+  setWeather(hazeDistance: number, sunStrength: number) {
+    this.shader.setUniform("u_hazeDistance", hazeDistance);
+    this.shader.setUniform("u_sunStrength", sunStrength);
   }
 
   set water(on: boolean) {

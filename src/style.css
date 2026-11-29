@@ -558,3 +558,11 @@ body.resuming .start .launch { display: none; }
 }
 .view-toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (max-height: 500px) { .view-toast { top: 26%; font-size: 13px; } }
+
+/* Weather chips on the launch screen */
+.wx { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.wx button {
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 9px 4px; border-radius: 12px;
+  border: 1px solid var(--hairline); background: rgba(255,255,255,0.04); color: var(--text);
+}
+.wx button.active { border-color: #8fc7ff; background: rgba(120,180,255,0.14); color: #d6ebff; }

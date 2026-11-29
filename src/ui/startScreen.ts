@@ -1,5 +1,6 @@
 import { REGIONS, SPAWN_POINTS, type Region } from "../geo";
 import { formatClock, lightingPresets } from "../env/timeOfDay";
+import { WEATHER, type WeatherId } from "../env/weather";
 
 export interface StartScreenOptions {
   initialSpawn: number;
@@ -7,6 +8,8 @@ export interface StartScreenOptions {
   touch: boolean;
   onDestination: (index: number) => void;
   onTime: (hours: number) => void;
+  initialWeather: WeatherId;
+  onWeather: (id: WeatherId) => void;
   onTakeoff: () => void;
 }
 
@@ -34,6 +37,7 @@ export class StartScreen {
   private spawn: number;
   private hours: number;
   private region: Region;
+  private weather: WeatherId;
   private readonly button: HTMLButtonElement;
   private readonly status: HTMLElement;
 
@@ -41,6 +45,7 @@ export class StartScreen {
     this.spawn = opts.initialSpawn;
     this.hours = opts.initialHours;
     this.region = SPAWN_POINTS[this.spawn].region ?? "San Francisco";
+    this.weather = opts.initialWeather;
     this.button = document.getElementById("start-button") as HTMLButtonElement;
     this.status = document.getElementById("start-status")!;
 
@@ -49,6 +54,7 @@ export class StartScreen {
 
     this.buildRegions();
     this.buildTimeOfDay();
+    this.buildWeather();
     this.buildSettings();
     document.getElementById("controls-hint")!.innerHTML = opts.touch
       ? "<b>Touch</b> &nbsp;Left thumb steers &middot; right thumb sets throttle &middot; <b>❚❚</b> pauses"
@@ -63,6 +69,28 @@ export class StartScreen {
 
   get selectedHours() {
     return this.hours;
+  }
+
+  get selectedWeather() {
+    return this.weather;
+  }
+
+  private buildWeather() {
+    const group = document.getElementById("wx")!;
+    for (const w of WEATHER) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.role = "radio";
+      b.dataset.wx = w.id;
+      b.textContent = w.label;
+      b.classList.toggle("active", w.id === this.weather);
+      b.addEventListener("click", () => {
+        this.weather = w.id;
+        for (const o of group.querySelectorAll("button")) o.classList.toggle("active", o === b);
+        this.opts.onWeather(w.id);
+      });
+      group.append(b);
+    }
   }
 
   /** Status line under the button; `canTakeOff` enables the button. */

@@ -29,7 +29,7 @@
     </div>
     <div id="help" class="help" hidden>
       W/S throttle &middot; arrows or mouse: pitch &amp; roll &middot; A/D yaw &middot; C cockpit &middot; P photo orbit &middot;
-      T/G time &middot; M travel &middot; Z map zoom &middot; U sound &middot; Esc pause / stop &middot; R respawn &middot; click to steer with mouse
+      T/G time &middot; M travel &middot; Z map zoom &middot; F weather &middot; U sound &middot; Esc pause / stop &middot; R respawn &middot; click to steer with mouse
     </div>
     <canvas id="minimap" class="minimap" hidden></canvas>
     <button id="pause-button" class="pause-button" type="button" hidden aria-label="Pause or stop flying">&#10073;&#10073; Pause</button>
@@ -40,6 +40,7 @@
           <button type="button" id="pause-resume" class="primary">Resume flying</button>
           <button type="button" id="pause-travel">Fly somewhere else&hellip;</button>
           <button type="button" id="pause-sound">Sound: on</button>
+          <button type="button" id="pause-weather">Weather: Clear</button>
           <button type="button" id="pause-end" class="danger">End flight</button>
           <p class="pause-about">BayFlyer v1.0 &middot; by <a href="https://www.chengjianglong.com/" target="_blank" rel="noopener">Chengjiang Long</a></p>
         </div>
@@ -121,6 +122,11 @@
         <section class="launch-section">
           <h2>Time of day</h2>
           <div id="tod" class="tod" role="radiogroup"></div>
+        </section>
+
+        <section class="launch-section">
+          <h2>Weather</h2>
+          <div id="wx" class="wx" role="radiogroup"></div>
         </section>
 
         <button id="start-button" class="takeoff" type="button"><span>Take off</span></button>
