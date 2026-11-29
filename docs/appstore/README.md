@@ -41,6 +41,15 @@ The app currently falls back to Cesium's shared demo token, which isn't allowed 
 
 ### 3. Upload a build
 
+**With Xcode Cloud (recommended: Apple signs and uploads, nothing to do on your Mac).** `ios/App/ci_scripts/ci_post_clone.sh` builds the web game in the cloud before Xcode builds the app. In Xcode, open the Report navigator (⌘9) → **Cloud**, right-click the workflow → **Edit Workflow…**, then:
+1. **Environment → Environment Variables → +**: name `VITE_CESIUM_ION_TOKEN`, value: your token, and tick **Secret**.
+2. **Actions**: remove **Build – iOS**, add **Archive – iOS**, and set *Deployment Preparation* to **TestFlight and App Store**.
+3. **Start Conditions**: **Manual** is easiest, so builds only run when you click Start Build. The free tier includes 25 compute hours a month.
+4. **Post-Actions** (optional): **TestFlight Internal Testing**, with a group that includes you.
+5. Save, then right-click the workflow → **Start Build** (branch `main`). The build appears in TestFlight when it's done.
+
+**Or on your Mac:**
+
 ```sh
 npm run ios:release
 ```
