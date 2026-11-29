@@ -38,6 +38,8 @@ import { qualityProfile } from "./platform";
 import { FlightAudio, FlightSynth } from "./audio/flightAudio";
 import { type SavedFlight, clearFlight, loadFlight, saveFlight } from "./session";
 import { TravelMenu } from "./ui/travel";
+import { Capacitor } from "@capacitor/core";
+import { checkForUpdate } from "./update";
 import { StartScreen } from "./ui/startScreen";
 import { lightingPresets } from "./env/timeOfDay";
 import { BAY_BOUNDS, SPAWN_POINTS, type SpawnPoint, ellipsoidToMsl, mslToEllipsoid } from "./geo";
@@ -1053,7 +1055,9 @@ function setupStartScreen() {
     return;
   }
 
-  // The launch screen, with the live Bay Area behind it.
+  // The launch screen, with the live Bay Area behind it. The installed iPhone/iPad app also checks
+  // the App Store for a newer version (?update=9.9 simulates one, for testing).
+  window.setTimeout(() => void checkForUpdate(__APP_VERSION__, Capacitor.getPlatform() === "ios", params.get("update")), 3000);
   const initialHours = params.has("time") ? Number(params.get("time")) : lightingPresets().golden;
   let controller: PreviewController | undefined;
   let takeoffRequested = false;
@@ -1122,6 +1126,8 @@ function setupStartScreen() {
     else if (!pending) screen.setStatus("Streaming the Bay Area…", true);
   });
 }
+
+for (const el of document.querySelectorAll(".app-version")) el.textContent = __APP_VERSION__;
 
 // Tooling (offline soundtrack rendering for videos) uses the same synth as the game.
 Object.assign(window, { BayFlyerSynth: FlightSynth });

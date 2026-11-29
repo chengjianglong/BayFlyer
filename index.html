@@ -44,7 +44,7 @@
           <button type="button" id="pause-sound">Sound: on</button>
           <button type="button" id="pause-weather">Weather: Clear</button>
           <button type="button" id="pause-end" class="danger">End flight</button>
-          <p class="pause-about">BayFlyer v1.0 &middot; by <a href="https://www.chengjianglong.com/" target="_blank" rel="noopener">Chengjiang Long</a></p>
+          <p class="pause-about">BayFlyer v<span class="app-version">1.0.0</span> &middot; by <a href="https://www.chengjianglong.com/" target="_blank" rel="noopener">Chengjiang Long</a></p>
         </div>
         <div class="pause-confirm" hidden>
           <h2>End this flight?</h2>
@@ -136,6 +136,15 @@
     </div>
     <div id="fade" class="fade" style="opacity: 0"></div>
     <div id="start" class="start">
+      <aside id="update-card" class="update-card" role="status" hidden>
+        <div class="update-head"><span class="update-dot" aria-hidden="true"></span><b>Update available</b></div>
+        <p id="update-text"></p>
+        <p id="update-notes" class="update-notes" hidden></p>
+        <div class="update-actions">
+          <button type="button" id="update-later">Later</button>
+          <button type="button" id="update-now" class="primary">Update</button>
+        </div>
+      </aside>
       <aside class="launch" aria-label="BayFlyer">
         <header class="brand">
           <img class="brand-icon" src="./icons/icon-192.png" alt="" width="60" height="60" />

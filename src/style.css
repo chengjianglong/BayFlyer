@@ -16,6 +16,8 @@
   --accent: #ff6b4a;
   color-scheme: dark;
 }
+/* iOS enlarges small text in landscape (text autosizing); the layout is sized by hand instead. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body {
   margin: 0;
   height: 100%;
@@ -700,3 +702,26 @@ body.touch-ui .place-hud { top: max(64px, calc(env(safe-area-inset-top) + 56px))
 /* Touch devices: keep Cesium's credit line small so it doesn't cover the view. */
 body.touch-ui .cesium-widget-credits { font-size: 9px; line-height: 1.25; max-width: 70vw; opacity: 0.8; }
 body.touch-ui .cesium-credit-logoContainer img { max-height: 14px; }
+
+/* "Update available" card on the launch screen (installed iPhone/iPad app). */
+.update-card {
+  position: absolute; z-index: 5; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top));
+  width: min(340px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 16px; box-sizing: border-box;
+  background: var(--glass-strong); border: 1px solid rgba(255,154,92,0.55); box-shadow: var(--shadow);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: var(--text); font-family: var(--font-ui);
+  animation: update-in 0.35s ease-out; pointer-events: auto; /* the launch overlay passes taps through */
+}
+.update-card[hidden], .update-card [hidden] { display: none; }
+@keyframes update-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.update-head { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.update-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); }
+.update-card p { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.update-card .update-notes { color: var(--text); opacity: 0.85; }
+.update-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.update-actions button {
+  font: inherit; font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--hairline); background: rgba(255,255,255,0.08); color: var(--text);
+}
+.update-actions button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* Phones in portrait: the launch panel is at the bottom, so the card sits at the top. */
+@media (max-width: 560px) and (orientation: portrait) { .update-card { left: 16px; right: 16px; width: auto; } }

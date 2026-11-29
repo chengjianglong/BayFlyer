@@ -1,5 +1,8 @@
 import { defineConfig } from "vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
+import { readFileSync } from "node:fs";
+
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 
 // Live air traffic: adsb.lol has no CORS headers, so the dev/preview servers relay it.
 const adsbProxy = {
@@ -12,6 +15,7 @@ const cesiumBuild = "node_modules/cesium/Build/Cesium";
 
 export default defineConfig({
   base: "./",
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     viteStaticCopy({
       targets: ["Workers", "ThirdParty", "Assets", "Widgets"].map((dir) => ({
