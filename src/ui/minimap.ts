@@ -12,6 +12,8 @@ export class Minimap {
   zoom: "region" | "local" = "region";
   /** Live aircraft to draw (lon, lat, track). */
   traffic: { lon: number; lat: number; track: number }[] = [];
+  /** A searched address to mark. */
+  pin: { lon: number; lat: number } | undefined;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -115,6 +117,23 @@ export class Minimap {
       ctx.lineTo(-3, 3);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
+    }
+
+    // Searched address.
+    if (this.pin) {
+      const [x, y] = P([this.pin.lon, this.pin.lat]);
+      ctx.save();
+      ctx.translate(Math.max(6, Math.min(cssW - 6, x)), Math.max(14, Math.min(cssH - 2, y)));
+      ctx.fillStyle = "#ff4d3d";
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, -9, 5, Math.PI * 0.8, Math.PI * 0.2);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
       ctx.restore();
     }
 

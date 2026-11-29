@@ -80,6 +80,29 @@ The fog is a depth-aware full-screen pass. For every pixel it measures how much 
 <img src="docs/media/weather.jpg" alt="The four weather presets at the Golden Gate">
 <sub>Clear, hazy, marine layer, and overcast at the Golden Gate.</sub>
 
+## Fly over any address
+
+On the launch screen, choose where to start and, optionally, where to go:
+
+- **Start from a general location** (the default): one of the 23 destinations, by region.
+- **Start from an address:** type any address or place. You start circling it, with it in view.
+- **Then fly to (optional):** a destination address. After takeoff, the autopilot flies you there from your start at a safe cruising height and circles it.
+
+In flight, the travel menu (**M**, or **MAP** on iPhone and iPad) searches addresses too and takes you straight there. A red pin and light beam mark the address. While circling, at about 700 m, the chase camera keeps the address in the middle of the frame, with the plane flying past in front, so you can look at the neighbourhood around it: streets, buildings, parks, hills and the shoreline.
+
+- **Take over any time.** Any stick, key or throttle input hands control back to you. Press **O**, or **Circle** on the address bar, to circle again; **✕** removes the pin.
+- **Safe heights, automatically.** BayFlyer samples the real 3D tiles (terrain and buildings) around the address. It circles at least 300 m above the address and 130 m above everything it found, so in downtown San Francisco it stays above Salesforce Tower. On the way from a distant start, it cruises 220 m above the highest point sampled along the route. Until that measurement is done, it climbs above every summit in the Bay Area.
+- **What you can search.** Street addresses, landmarks, parks, campuses and businesses, or coordinates such as `37.8024, -122.4058`. Both Cesium ion's geocoder (best for street addresses) and OpenStreetMap Nominatim (best for named places) are asked at once, and their results are merged, with Bay Area results first. Places elsewhere work too, because Google's 3D tiles cover much of the world.
+- The address is on the minimap, and it is restored with the flight after a reload. In the URL, `?address=…` starts from an address and `?to=…` flies to one.
+
+<table>
+  <tr>
+    <td width="24%"><img src="docs/media/address-search.jpg" alt="Address search on the launch screen"><br><sub><b>Launch screen.</b> Start from a general location or an address, then (optionally) fly to an address.</sub></td>
+    <td width="38%"><img src="docs/media/address-circling.jpg" alt="Circling the Palace of Fine Arts"><br><sub><b>Arrived.</b> From the Golden Gate, the autopilot flew to the Palace of Fine Arts and circles it.</sub></td>
+    <td width="38%"><img src="docs/media/address-coit.jpg" alt="Circling Coit Tower"><br><sub><b>From the travel menu, in flight:</b> Coit Tower and the Embarcadero.</sub></td>
+  </tr>
+</table>
+
 ## Challenges
 
 Three timed ring courses. Choose one under **Mode** on the launch screen, or from **Challenges** in the travel menu (**M**):
@@ -286,7 +309,8 @@ URL options:
 | Photo orbit camera | P | |
 | Time of day ±30 min | T / G | |
 | Weather: clear / hazy / marine layer / overcast | F | |
-| Travel menu (23 destinations) | M | |
+| Travel menu (23 destinations, address search) | M | |
+| Circle the searched address / take over | O / any control input | |
 | Minimap zoom: region / 30 km | Z | |
 | Respawn / next destination | R / N | |
 | Sound on / off | U | |
@@ -319,6 +343,7 @@ Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (glob
 | `src/env/timeOfDay.ts` | Real sun position for the Bay, and today's sunrise / golden hour / night presets |
 | `src/env/weather.ts` | Weather presets: marine-layer fog pass, haze, overcast grading, clouds |
 | `src/game/courses.ts`, `src/game/courseRunner.ts` | Ring courses: gates, timing, penalties, pointer, best times |
+| `src/game/address.ts`, `src/ui/addressSearch.ts` | Address search (geocoding), the pin, safe circling altitude, circling guidance |
 | `src/game/ships.ts` | Ferries, container ships and sailboats on scripted routes |
 | `src/live/traffic.ts` | Live ADS-B air traffic: polling, dead reckoning, models, labels, minimap dots |
 | `src/audio/flightAudio.ts` | Procedural engine, wind, stall horn, and crash sound |
@@ -368,6 +393,7 @@ node scripts/mobile-check.mjs    # WebKit (Safari engine) as iPhone and iPad: to
 node scripts/audio-check.mjs     # live audio in Chrome and WebKit/iPad: throttle, wind, cockpit, pause, mute
 node scripts/audio-sample.mjs    # renders and measures a 16 s sound sample (needs the dev server, :5173)
 node scripts/check-destinations.mjs   # every destination clears the 3D terrain ahead
+node scripts/address-check.mjs        # start from an address; general start + destination address (autopilot flies there, circles); take over; travel-menu search
 node scripts/check-courses.mjs        # every course leg clears the terrain; autopilot flies each course
 node scripts/region-tour.mjs          # flies to every destination via the travel menu, screenshots
 HIDE_HUD=1 node scripts/aircraft-views.mjs 15.75   # aircraft beauty shots from 4 angles
@@ -387,6 +413,7 @@ HIDE_HUD=1 node scripts/aircraft-views.mjs 15.75   # aircraft beauty shots from 
 - [x] Weather presets and the Golden Gate marine-layer fog
 - [x] Live air traffic (adsb.lol, via a small CORS proxy)
 - [x] Ships and animated water; ring courses with timed challenges; minimap; settings
+- [x] Fly over any address: start address or general location, optional destination, autopilot with safe heights
 - [ ] App Store / TestFlight release; Developer ID signing and notarization for the Mac app
 
 ## Developer

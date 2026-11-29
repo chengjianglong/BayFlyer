@@ -13,6 +13,22 @@ import { WEATHER, Weather, type WeatherId } from "./env/weather";
 import { CourseRunner } from "./game/courseRunner";
 import { COURSES } from "./game/courses";
 import { Ships } from "./game/ships";
+import {
+  AddressPin,
+  type Place,
+  type PlaceTarget,
+  SAFE_CRUISE_MSL,
+  bearingTo,
+  circleHeading,
+  formatDistance,
+  offsetMetres,
+  orbitStart,
+  planPlaceFlight,
+  routeCruise,
+  searchPlaces,
+  shortLabel,
+} from "./game/address";
+import { AddressSearch } from "./ui/addressSearch";
 import { LiveTraffic, trafficEnabled } from "./live/traffic";
 import { Controls } from "./input";
 import { Hud } from "./ui/hud";
@@ -153,6 +169,10 @@ interface StartOptions {
 
 /** What the launch screen can do with the live preview. */
 interface PreviewController {
+  /** Start from an address (circling it), or from the chosen general location when undefined. */
+  setStartPlace(place: Place | undefined): Promise<unknown>;
+  /** After takeoff, the autopilot flies to this address and circles it. */
+  setGoal(place: Place | undefined): Promise<unknown>;
   setDestination(index: number): void;
   setTime(hours: number): void;
   setWeather(id: WeatherId): void;
@@ -220,7 +240,8 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
   if (recording) viewer.useDefaultRenderLoop = false;
 
   const respawn = () => {
-    state = spawnState(SPAWN_POINTS[spawn]);
+    state = spawnState(placeStart ?? SPAWN_POINTS[spawn]);
+    if (placeStart) circling = true;
     crashedAt = undefined;
     camera.reset();
   };
@@ -267,6 +288,79 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     },
     sound: (kind) => audio.chime(kind),
   });
+
+  // Address search: a marker over the address, and an autopilot that flies there and circles it
+  // until the pilot takes the controls (any stick, key or throttle input).
+  const pin = new AddressPin(scene);
+  let circling = false;
+  let placeStart: SpawnPoint | undefined;
+  let placeSeq = 0;
+  let toastTimer2: number | undefined;
+  const toast = (text: string, ms = 2600) => {
+    const el = $("view-toast");
+    el.textContent = text;
+    el.classList.add("show");
+    clearTimeout(toastTimer2);
+    toastTimer2 = window.setTimeout(() => el.classList.remove("show"), ms);
+  };
+  const showPlace = () => {
+    const t = pin.target;
+    minimap.pin = t;
+    pin.labelVisible = ready;
+    $("place-hud").hidden = !t || !ready || recording;
+    if (!t) return;
+    $("place-name").textContent = shortLabel(t.label);
+    $("place-name").title = t.label;
+    const btn = $("place-circle");
+    btn.classList.toggle("active", circling);
+    btn.textContent = circling ? "Circling" : "Circle";
+  };
+  const setCircling = (on: boolean) => {
+    circling = on && !!pin.target;
+    if (!circling) touch?.setThrottleLever(state.throttle, true);
+    showPlace();
+  };
+  const clearPlace = () => {
+    placeSeq++;
+    pin.clear();
+    placeStart = undefined;
+    circling = false;
+    showPlace();
+  };
+  /** Finds a safe altitude around the place, then puts the aircraft on approach and circles it. */
+  const flyToPlace = async (place: Place) => {
+    const seq = ++placeSeq;
+    if (courses.course) courses.stop();
+    if (ready) toast(`Finding ${shortLabel(place.label)}…`, 15000);
+    // Approach from the current direction when flying; from the south-west on the launch screen.
+    let bearing = 30;
+    if (ready) {
+      const c = Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...state.position));
+      const off = offsetMetres(place, { lon: Cesium.Math.toDegrees(c.longitude), lat: Cesium.Math.toDegrees(c.latitude) });
+      const d = Math.hypot(off.east, off.north);
+      if (d > 50 && d < 300_000) bearing = (deg(Math.atan2(-off.east, -off.north)) + 360) % 360;
+    }
+    const plan = await planPlaceFlight(scene, place, bearing, [plane.model, ...courses.primitives, ...ships.primitives, ...traffic.primitives, ...pin.primitives]);
+    if (seq !== placeSeq) return undefined;
+    pin.set(plan.target);
+    placeStart = { name: shortLabel(place.label), ...plan.start };
+    if (ready) {
+      teleport(placeStart, 55, 0.5);
+      toast(`Flying to ${shortLabel(place.label)} · steer any time to take over`, 3500);
+    } else {
+      state = spawnState(placeStart);
+      camera.reset();
+    }
+    circling = true;
+    showPlace();
+    return plan.target;
+  };
+  $("place-circle").addEventListener("click", () => setCircling(!circling));
+  $("place-clear").addEventListener("click", () => clearPlace());
+  if (resume?.place) {
+    pin.set(resume.place);
+    circling = !!resume.circling;
+  }
 
   // Camera views: chase, cockpit and photo orbit. The CAM button shows the current view, and a
   // short banner announces each change.
@@ -339,6 +433,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
   controls.on("KeyR", respawn);
   controls.on("KeyN", () => {
     spawn = (spawn + 1) % SPAWN_POINTS.length;
+    clearPlace();
     respawn();
     minimap.resetTrail();
   });
@@ -346,12 +441,22 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     $("travel"),
     (i) => {
       spawn = i;
+      clearPlace();
       respawn();
       minimap.resetTrail();
     },
     (open) => (menuOpen = open),
   );
   controls.on("KeyM", () => travel.toggle());
+  new AddressSearch($<HTMLFormElement>("travel-address"), (p) => {
+    travel.setOpen(false);
+    void flyToPlace(p);
+  });
+  controls.on("KeyO", () => {
+    if (!pin.target) return toast("Search an address first (M)");
+    setCircling(!circling);
+    toast(circling ? `Circling ${shortLabel(pin.target.label)}` : "You have the controls");
+  });
   {
     // Challenges column in the travel menu.
     const col = document.createElement("section");
@@ -505,6 +610,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
       $("pause-button").hidden = false;
       touch?.show();
     }
+    showPlace();
   };
   const removeLoaded = tileset.initialTilesLoaded.addEventListener(() => {
     removeLoaded();
@@ -512,6 +618,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
   });
   setTimeout(begin, 12000);
 
+  let lastLever = touch?.throttleTarget;
   let last = performance.now();
   scene.preUpdate.addEventListener(() => {
     const now = performance.now();
@@ -528,8 +635,12 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     traffic.update(new Cesium.Cartesian3(...state.position));
     weather.update(sun.sinElevation);
     let input: FlightInput = controls.read();
+    // Is the pilot flying? Any real input hands control back from the address autopilot.
+    let piloting = Math.max(Math.abs(input.throttle), Math.abs(input.pitch), Math.abs(input.roll), Math.abs(input.yaw)) > 0.15;
     if (touch) {
       const t = touch.read();
+      if (Math.max(Math.abs(t.pitch), Math.abs(t.roll), Math.abs(touch.yaw)) > 0.15 || touch.throttleTarget !== lastLever) piloting = true;
+      lastLever = touch.throttleTarget;
       input.pitch += t.pitch;
       input.roll += t.roll;
       input.yaw += touch.yaw;
@@ -541,6 +652,21 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
       // The touch throttle is a lever (absolute position): steer the throttle toward it.
       if (touch.throttleTarget !== undefined) {
         input.throttle += Math.max(-1, Math.min(1, (touch.throttleTarget - state.throttle) * 6));
+      }
+    }
+    if (circling && pin.target && ready && crashedAt === undefined && dt > 0) {
+      if (piloting) {
+        setCircling(false);
+        toast("You have the controls · O or Circle to resume");
+      } else {
+        const c = Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...state.position));
+        const off = offsetMetres(pin.target, { lon: Cesium.Math.toDegrees(c.longitude), lat: Cesium.Math.toDegrees(c.latitude) });
+        const { east, north } = eastNorth(state.position);
+        // On the way from a distant start: cruise clear of the hills, then descend to circle it.
+        const far = Math.hypot(off.east, off.north) > 2500 && pin.target.cruiseMsl !== undefined;
+        const altitudeMsl = far ? Math.max(pin.target.cruiseMsl!, pin.target.altMsl) : pin.target.altMsl;
+        const t: AutopilotTarget = { heading: circleHeading(off.east, off.north), altitudeMsl, throttle: far ? 0.6 : 0.4, maxBankDeg: far ? 35 : 50 };
+        input = autopilot(t, state, sky, east, north, ellipsoidToMsl(c.height));
       }
     }
     if (apTarget) {
@@ -559,7 +685,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
       //    not the bridge deck above);
       //  - along the flight path, to catch towers, cliffs and buildings just ahead.
       const carto = Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...state.position));
-      const ignore: object[] = [plane.model, ...courses.primitives, ...ships.primitives, ...traffic.primitives];
+      const ignore: object[] = [plane.model, ...courses.primitives, ...ships.primitives, ...traffic.primitives, ...pin.primitives];
       let hitAhead = false;
       if (frame % 2 === 0) {
         const origin = new Cesium.Cartesian3(...add(state.position, scale(sky, 1.5)));
@@ -575,6 +701,11 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
       if (hitAhead || altMsl < surface + 1.4) {
         crashedAt = simTime;
         courses.crashed();
+        // Circling too low for something the height samples missed: circle higher from now on.
+        if (circling && pin.target) {
+          pin.target.altMsl += 120;
+          if (pin.target.cruiseMsl !== undefined) pin.target.cruiseMsl += 150;
+        }
       }
     } else if (crashedAt !== undefined && simTime - crashedAt > RESPAWN_DELAY_S) {
       recoverFromCrash();
@@ -582,11 +713,12 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
 
     // Save the flight every second so a reload resumes it.
     if (!recording && ready && crashedAt === undefined && Math.floor(simTime) !== Math.floor(simTime - dt)) {
-      saveFlight({ state, spawn, hours: timeOfDay.hours, camera: camera.mode, weather: weather.current.id });
+      saveFlight({ state, spawn, hours: timeOfDay.hours, camera: camera.mode, weather: weather.current.id, place: pin.target, circling });
     }
 
     plane.update(state, crashedAt === undefined ? input : NO_INPUT, dt, simTime, sun.darkness, crashedAt === undefined);
     if (ready && crashedAt === undefined && dt > 0) courses.update(state.position);
+    if (courses.course && pin.target) clearPlace(); // a challenge replaces the address
     if (!recording) {
       audio.update({
         rpm: plane.engineRpm,
@@ -599,11 +731,14 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
         time: simTime,
       });
     }
+    camera.lookAt = circling && ready && crashedAt === undefined ? pin.ground : undefined;
     camera.update(state, sky, dt);
 
     const carto = Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...state.position));
     const { east, north } = eastNorth(state.position);
     const heading = (deg(Math.atan2(dot(state.forward, east), dot(state.forward, north))) + 360) % 360;
+    const placeDist = pin.update(Cesium.Math.toDegrees(carto.longitude), Cesium.Math.toDegrees(carto.latitude));
+    if (placeDist !== undefined && frame % 8 === 0) $("place-dist").textContent = formatDistance(placeDist);
     const warning =
       crashedAt !== undefined
         ? "CRASHED — recovering above the crash site…"
@@ -611,7 +746,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
           ? "STALL"
           : groundMsl !== undefined && ellipsoidToMsl(carto.height) - groundMsl < 60 && dot(state.forward, sky) < -0.1
             ? "PULL UP"
-            : outsideBay(carto)
+            : outsideBay(carto) && !(placeDist !== undefined && placeDist < 10_000)
               ? "Leaving the Bay Area — press M to travel"
               : "";
     if ((!recording || minimapInVideo) && ready) {
@@ -647,6 +782,18 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
         return out.map((c) => (c?.height === undefined ? null : Math.round(ellipsoidToMsl(c.height))));
       },
       coursesData: COURSES,
+      /** Fly to an address or place (a search string uses the first result). */
+      async flyToPlace(q: string | Place) {
+        const place = typeof q === "string" ? (await searchPlaces(q))[0] : q;
+        return place ? flyToPlace(place) : undefined;
+      },
+      searchPlaces,
+      get place() {
+        return pin.target;
+      },
+      get circling() {
+        return circling;
+      },
       startCourse: (id: string) => {
         const c = COURSES.find((x) => x.id === id);
         if (c) void courses.start(c);
@@ -757,12 +904,76 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     },
   });
 
+  // Launch screen: where the flight starts (a general location or a start address) and where the
+  // autopilot then takes it (an optional destination address).
+  let startTarget: PlaceTarget | undefined;
+  let goal: PlaceTarget | undefined;
+  let startSeq = 0;
+  let goalSeq = 0;
+  let routeSeq = 0;
+  const planIgnore = () => [plane.model, ...courses.primitives, ...ships.primitives, ...traffic.primitives, ...pin.primitives];
+  const launchPoint = () => placeStart ?? SPAWN_POINTS[spawn];
+  const showLaunchPin = () => {
+    const t = goal ?? startTarget;
+    if (t) pin.set(t);
+    else pin.clear();
+    showPlace();
+  };
+  /** Cruising height from the start to the destination, measured in the background. */
+  const measureRoute = () => {
+    const seq = ++routeSeq;
+    const g = goal;
+    if (!g) return;
+    g.cruiseMsl = SAFE_CRUISE_MSL; // safe until measured
+    void routeCruise(scene, launchPoint(), g, planIgnore()).then((c) => {
+      if (seq === routeSeq) g.cruiseMsl = c;
+    });
+  };
+  const moveToLaunchPoint = () => {
+    state = spawnState(launchPoint());
+    camera.reset();
+  };
+
   return {
     setDestination(index: number) {
       if (ready) return;
+      startSeq++;
+      startTarget = undefined;
+      placeStart = undefined;
       spawn = index;
-      state = spawnState(SPAWN_POINTS[spawn]);
-      camera.reset();
+      moveToLaunchPoint();
+      showLaunchPin();
+      measureRoute();
+    },
+    async setStartPlace(place: Place | undefined) {
+      if (ready) return;
+      const seq = ++startSeq;
+      if (place) {
+        const plan = await planPlaceFlight(scene, place, 0, planIgnore(), 0);
+        if (seq !== startSeq || ready) return;
+        startTarget = plan.target;
+        placeStart = { name: shortLabel(place.label), ...orbitStart(plan.target) };
+      } else {
+        startTarget = undefined;
+        placeStart = undefined;
+      }
+      moveToLaunchPoint();
+      showLaunchPin();
+      measureRoute();
+    },
+    async setGoal(place: Place | undefined) {
+      if (ready) return;
+      const seq = ++goalSeq;
+      if (place) {
+        const plan = await planPlaceFlight(scene, place, bearingTo(launchPoint(), place), planIgnore());
+        if (seq !== goalSeq || ready) return;
+        goal = plan.target;
+      } else {
+        goal = undefined;
+        routeSeq++;
+      }
+      showLaunchPin();
+      measureRoute();
     },
     setTime(hours: number) {
       timeOfDay.hours = hours;
@@ -774,7 +985,9 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     takeoff(courseId?: string) {
       if (ready) return;
       // Fresh start at the chosen destination, from behind the aircraft.
-      state = spawnState(SPAWN_POINTS[spawn]);
+      state = spawnState(launchPoint());
+      // With a start or destination address, the autopilot flies there / circles it until you steer.
+      circling = !!pin.target;
       camera.mode = "chase";
       camera.orbit.autoRotate = false;
       tileset.cullRequestsWhileMoving = true;
@@ -816,33 +1029,64 @@ function setupStartScreen() {
     initialHours,
     touch: quality.touch,
     onDestination: (i) => controller?.setDestination(i),
+    onStartPlace: (p) => {
+      if (controller) plan(controller.setStartPlace(p), p ? "Finding the start address…" : "");
+    },
+    onGoal: (p) => {
+      if (controller) plan(controller.setGoal(p), p ? "Finding the destination…" : "");
+    },
     onTime: (h) => controller?.setTime(h),
     initialWeather: initialWeather(),
     onWeather: (id) => controller?.setWeather(id),
     onTakeoff: () => {
       void audio.start(); // inside the tap/click: browsers only allow sound after a user gesture
       clearFlight();
-      if (controller) controller.takeoff(screen.selectedCourse);
+      if (controller && pending) {
+        // Still measuring an address: take off as soon as that's done.
+        const c = controller;
+        screen.setStatus("Taking off as soon as the address is ready…", false);
+        void pending.then(() => c.takeoff(screen.selectedCourse));
+      } else if (controller) controller.takeoff(screen.selectedCourse);
       else {
         takeoffRequested = true;
         screen.setStatus("Taking off as soon as the Bay Area has loaded…", false);
       }
     },
   });
+  // Address lookups in progress (the preview moves when each is done).
+  let pending: Promise<unknown> | undefined;
+  const plan = (p: Promise<unknown>, message: string) => {
+    if (message) screen.setStatus(message, true);
+    const mine = Promise.all([pending, p]);
+    pending = mine;
+    void mine.finally(() => {
+      if (pending !== mine) return;
+      pending = undefined;
+      const goal = screen.selectedGoal;
+      screen.setStatus(goal ? `Ready · the autopilot flies you to ${shortLabel(goal.label)}` : "Ready for takeoff", true);
+    });
+  };
   screen.setStatus("Loading the Bay Area…", true);
   void start(initialSpawn, token, undefined, {
     preview: true,
     hours: initialHours,
-    onPreviewReady: () => screen.setStatus("Ready for takeoff", true),
+    onPreviewReady: () => !pending && screen.setStatus("Ready for takeoff", true),
   }).then((c) => {
     controller = c;
     if (!c) return;
     // Apply anything picked while the world was loading.
     c.setDestination(screen.selectedSpawn);
+    if (screen.selectedStartPlace) plan(c.setStartPlace(screen.selectedStartPlace), "Finding the start address…");
+    if (screen.selectedGoal) plan(c.setGoal(screen.selectedGoal), "Finding the destination…");
+    // ?address=... starts from an address; ?to=... flies to one.
+    const q = params.get("address");
+    if (q) void screen.addressSearch.search(q).then((ps) => ps[0] && screen.addressSearch.pick(ps[0]));
+    const to = params.get("to");
+    if (to) void screen.goalSearch.search(to).then((ps) => ps[0] && screen.goalSearch.pick(ps[0]));
     c.setTime(screen.selectedHours);
     c.setWeather(screen.selectedWeather);
     if (takeoffRequested) c.takeoff(screen.selectedCourse);
-    else screen.setStatus("Streaming the Bay Area…", true);
+    else if (!pending) screen.setStatus("Streaming the Bay Area…", true);
   });
 }
 

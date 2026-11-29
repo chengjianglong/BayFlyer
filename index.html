@@ -29,7 +29,7 @@
     </div>
     <div id="help" class="help" hidden>
       W/S throttle &middot; arrows or mouse: pitch &amp; roll &middot; A/D yaw &middot; C cockpit &middot; P photo orbit &middot;
-      T/G time &middot; M travel &middot; Z map zoom &middot; F weather &middot; U sound &middot; Esc pause / stop &middot; R respawn &middot; click to steer with mouse
+      T/G time &middot; M travel / address &middot; O circle address &middot; Z map zoom &middot; F weather &middot; U sound &middot; Esc pause / stop &middot; R respawn &middot; click to steer with mouse
     </div>
     <canvas id="minimap" class="minimap" hidden></canvas>
     <button id="pause-button" class="pause-button" type="button" hidden aria-label="Pause or stop flying">&#10073;&#10073; Pause</button>
@@ -81,7 +81,7 @@
           <div><b>Left thumb</b> anywhere on the left half: the stick appears under it.<br>Drag <b>down</b> to climb, <b>up</b> to dive, <b>sideways</b> to turn.</div>
           <div><b>Right thumb</b> on the throttle: slide up for more speed. Hold <b>&#9664; YAW &#9654;</b> to swing the nose left or right (rudder).</div>
           <div><b>Let go</b> and the plane levels itself: wings and nose.</div>
-          <div><b>&#10073;&#10073;</b> pause, or stop flying any time &middot; <b>CHASE / COCKPIT / PHOTO</b> switches the camera; in photo view, drag to look around and pinch to zoom &middot; <b>MAP</b> fly anywhere, end flight &middot; <b>&plusmn;1h</b> time of day &middot; <b>TILT</b> steer by tilting &middot; <b>SND</b> sound on/off &middot; tap the <b>map</b> to zoom</div>
+          <div><b>&#10073;&#10073;</b> pause, or stop flying any time &middot; <b>CHASE / COCKPIT / PHOTO</b> switches the camera; in photo view, drag to look around and pinch to zoom &middot; <b>MAP</b> fly anywhere or to an address, end flight &middot; <b>&plusmn;1h</b> time of day &middot; <b>TILT</b> steer by tilting &middot; <b>SND</b> sound on/off &middot; tap the <b>map</b> to zoom</div>
           <div class="touch-help-keys">Magic Keyboard works too: W/S throttle, arrows steer, A/D yaw, C cockpit, M map, T/G time, U sound, Esc pause.</div>
         </div>
         <button type="button" id="touch-help-close">Got it</button>
@@ -90,6 +90,12 @@
     <div id="view-toast" class="view-toast" aria-live="polite"></div>
     <div id="course-hud" class="course-hud" hidden>
       <span id="course-name"></span><span id="course-progress"></span><b id="course-time">0:00.0</b>
+    </div>
+    <div id="place-hud" class="place-hud" hidden>
+      <span class="place-icon" aria-hidden="true">&#128205;</span>
+      <span id="place-name"></span><b id="place-dist"></b>
+      <button type="button" id="place-circle" title="Circle the address (O)">Circle</button>
+      <button type="button" id="place-clear" aria-label="Remove the address marker" title="Remove the marker">&#10005;</button>
     </div>
     <div id="course-flash" class="course-flash"></div>
     <div id="course-arrow" class="course-arrow" hidden>
@@ -109,6 +115,13 @@
     <div id="travel" class="travel" hidden>
       <div class="travel-panel">
         <h2>Fly to…</h2>
+        <form id="travel-address" class="address-form" role="search" autocomplete="off">
+            <div class="address-row">
+              <input type="search" placeholder="Fly over an address or place…" aria-label="Search for an address or place" enterkeyhint="search" spellcheck="false" />
+              <button type="submit">Search</button>
+            </div>
+            <div class="address-results" hidden></div>
+          </form>
         <div class="travel-regions"></div>
         <p class="travel-hint">M or Esc to close &middot; <button id="end-flight" type="button" class="end-flight">End flight</button></p>
       </div>
@@ -133,9 +146,37 @@
         </header>
 
         <section class="launch-section">
-          <h2>Where to</h2>
-          <div id="region-tabs" class="region-tabs" role="tablist"></div>
-          <div id="dest-list" class="dest-list"></div>
+          <h2>Start from</h2>
+          <div id="start-mode" class="start-mode" role="tablist">
+            <button type="button" role="tab" data-mode="general" class="active" aria-selected="true">General location</button>
+            <button type="button" role="tab" data-mode="address" aria-selected="false">An address</button>
+          </div>
+          <div id="start-general">
+            <div id="region-tabs" class="region-tabs" role="tablist"></div>
+            <div id="dest-list" class="dest-list"></div>
+          </div>
+          <div id="start-address-box" hidden>
+            <form id="start-address" class="address-form" role="search" autocomplete="off">
+            <div class="address-row">
+              <input type="search" placeholder="Start address or place, e.g. 742 Valencia St, SF" aria-label="Start address or place, e.g. 742 Valencia St, SF" enterkeyhint="search" spellcheck="false" />
+              <button type="submit">Search</button>
+            </div>
+            <div class="address-results" hidden></div>
+          </form>
+            <p class="launch-note">You start circling it, with the address in view. Take the controls any time.</p>
+          </div>
+        </section>
+
+        <section class="launch-section">
+          <h2>Then fly to <span class="optional">optional</span></h2>
+          <form id="goal-address" class="address-form" role="search" autocomplete="off">
+            <div class="address-row">
+              <input type="search" placeholder="Destination address or place" aria-label="Destination address or place" enterkeyhint="search" spellcheck="false" />
+              <button type="submit">Search</button>
+            </div>
+            <div class="address-results" hidden></div>
+          </form>
+          <p id="goal-note" class="launch-note">The autopilot flies you there at a safe height and circles it.</p>
         </section>
 
         <section class="launch-section">

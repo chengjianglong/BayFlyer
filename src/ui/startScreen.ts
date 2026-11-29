@@ -2,12 +2,18 @@ import { REGIONS, SPAWN_POINTS, type Region } from "../geo";
 import { formatClock, lightingPresets } from "../env/timeOfDay";
 import { WEATHER, type WeatherId } from "../env/weather";
 import { COURSES, bestTime, formatRaceTime } from "../game/courses";
+import { type Place, shortLabel } from "../game/address";
+import { AddressSearch } from "./addressSearch";
 
 export interface StartScreenOptions {
   initialSpawn: number;
   initialHours: number;
   touch: boolean;
   onDestination: (index: number) => void;
+  /** Start from an address (or back to the general location when undefined). */
+  onStartPlace: (place: Place | undefined) => void;
+  /** An address to fly to after takeoff (or none). */
+  onGoal: (place: Place | undefined) => void;
   onTime: (hours: number) => void;
   initialWeather: WeatherId;
   onWeather: (id: WeatherId) => void;
@@ -40,6 +46,11 @@ export class StartScreen {
   private region: Region;
   private weather: WeatherId;
   private course: string | undefined;
+  private startMode: "general" | "address" = "general";
+  private place: Place | undefined;
+  private goal: Place | undefined;
+  readonly addressSearch: AddressSearch;
+  readonly goalSearch: AddressSearch;
   private readonly button: HTMLButtonElement;
   private readonly status: HTMLElement;
 
@@ -54,6 +65,31 @@ export class StartScreen {
     this.button.insertAdjacentHTML("afterbegin", `<span class="takeoff-icon">${ICONS.plane}</span>`);
     this.button.addEventListener("click", () => opts.onTakeoff());
 
+    this.addressSearch = new AddressSearch(
+      document.getElementById("start-address") as HTMLFormElement,
+      (p) => this.selectPlace(p),
+      () => {
+        this.place = undefined;
+        this.updateCaption();
+        this.opts.onStartPlace(undefined);
+      },
+    );
+    this.goalSearch = new AddressSearch(
+      document.getElementById("goal-address") as HTMLFormElement,
+      (p) => {
+        this.goal = p;
+        this.updateCaption();
+        this.opts.onGoal(p);
+      },
+      () => {
+        this.goal = undefined;
+        this.updateCaption();
+        this.opts.onGoal(undefined);
+      },
+    );
+    for (const b of document.querySelectorAll<HTMLButtonElement>("#start-mode button")) {
+      b.addEventListener("click", () => this.setStartMode(b.dataset.mode as "general" | "address"));
+    }
     this.buildRegions();
     this.buildTimeOfDay();
     this.buildWeather();
@@ -68,6 +104,40 @@ export class StartScreen {
 
   get selectedSpawn() {
     return this.spawn;
+  }
+
+  /** The start address, when starting from an address (instead of a general location). */
+  get selectedStartPlace() {
+    return this.startMode === "address" ? this.place : undefined;
+  }
+
+  /** The address to fly to after takeoff, if any. */
+  get selectedGoal() {
+    return this.goal;
+  }
+
+  /** Start from a general location (the cards) or from an address. */
+  setStartMode(mode: "general" | "address") {
+    if (mode === this.startMode) return;
+    this.startMode = mode;
+    for (const b of document.querySelectorAll<HTMLButtonElement>("#start-mode button")) {
+      const on = b.dataset.mode === mode;
+      b.classList.toggle("active", on);
+      b.ariaSelected = String(on);
+    }
+    document.getElementById("start-general")!.hidden = mode !== "general";
+    document.getElementById("start-address-box")!.hidden = mode !== "address";
+    this.updateCaption();
+    if (mode === "general") this.opts.onDestination(this.spawn);
+    else if (this.place) this.opts.onStartPlace(this.place);
+    else (document.querySelector("#start-address input") as HTMLInputElement).focus();
+  }
+
+  private selectPlace(p: Place) {
+    this.place = p;
+    this.setStartMode("address");
+    this.updateCaption();
+    this.opts.onStartPlace(p);
   }
 
   get selectedHours() {
@@ -105,7 +175,7 @@ export class StartScreen {
         this.course = id;
         for (const o of group.querySelectorAll("button")) o.classList.toggle("active", o === b);
         const label = this.button.querySelector("span:last-child");
-        if (label) label.textContent = id ? "Start challenge" : "Take off";
+        if (label) label.textContent = id ? "Start challenge" : this.goal ? "Take off and fly there" : "Take off";
       });
       group.append(b);
     }
@@ -246,8 +316,13 @@ export class StartScreen {
   }
 
   private updateCaption() {
+    const start = this.selectedStartPlace;
     const sp = SPAWN_POINTS[this.spawn];
-    document.getElementById("preview-name")!.textContent = sp.name;
-    document.getElementById("preview-meta")!.textContent = `${sp.region ?? ""} · ${formatClock(this.hours)} · live preview`;
+    document.getElementById("preview-name")!.textContent = start ? shortLabel(start.label) : sp.name;
+    const where = start ? "Start address" : (sp.region ?? "");
+    const to = this.goal ? ` → ${shortLabel(this.goal.label)}` : "";
+    document.getElementById("preview-meta")!.textContent = `${where}${to} · ${formatClock(this.hours)} · live preview`;
+    const label = this.button.querySelector("span:last-child");
+    if (label && !this.course) label.textContent = this.goal ? "Take off and fly there" : "Take off";
   }
 }

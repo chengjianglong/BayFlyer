@@ -10,14 +10,18 @@ export class FlightCamera {
   mode: CameraMode = "chase";
   /** Orbit (photo) camera: angles relative to the aircraft heading, in degrees, and distance in metres. */
   orbit = { yaw: 150, pitch: 12, distance: 16, autoRotate: true };
+  /** Chase camera only: keep this point (e.g. a searched address) in frame, with the aircraft in front of it. */
+  lookAt: Vec3 | undefined;
   private pos: Vec3 | undefined;
   private camUp: Vec3 | undefined;
+  private aim: Vec3 | undefined;
 
   constructor(private readonly camera: Cesium.Camera) {}
 
   reset() {
     this.pos = undefined;
     this.camUp = undefined;
+    this.aim = undefined;
   }
 
   update(s: FlightState, sky: Vec3, dt: number) {
@@ -43,7 +47,21 @@ export class FlightCamera {
       direction = s.forward;
       up = s.up;
       this.reset();
+    } else if (this.lookAt) {
+      // Watching a point: stand outside the aircraft's circle around it, above and behind, and look
+      // across the aircraft at the point.
+      const toT = sub(this.lookAt, s.position);
+      const horiz = normalize(sub(toT, scale(sky, dot(toT, sky))));
+      const desired = add(add(s.position, scale(horiz, -42)), scale(sky, 20));
+      const k = 1 - Math.exp(-dt * 3);
+      this.pos = this.pos ? lerp(this.pos, desired, k) : desired;
+      this.aim = this.aim ? lerp(this.aim, this.lookAt, 1 - Math.exp(-dt * 2)) : this.lookAt;
+      position = this.pos;
+      direction = normalize(sub(this.aim, position));
+      up = sky;
+      this.camUp = sky;
     } else {
+      this.aim = undefined;
       const desired = add(add(s.position, scale(s.forward, -17)), scale(s.up, 4));
       const desiredUp = normalize(lerp(sky, s.up, 0.55));
       const k = 1 - Math.exp(-dt * 7);

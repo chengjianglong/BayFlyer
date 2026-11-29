@@ -15,6 +15,9 @@ export interface SavedFlight {
   hours: number;
   camera: CameraMode;
   weather?: import("./env/weather").WeatherId;
+  /** The address being flown to, if any, and whether the autopilot is circling it. */
+  place?: import("./game/address").PlaceTarget;
+  circling?: boolean;
   savedAt: number;
 }
 
