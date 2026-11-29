@@ -448,6 +448,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
       camera,
       aircraft: plane,
       teleport,
+      spawnPoints: SPAWN_POINTS,
       /** Recording: show the minimap in the captured frames. */
       showMinimap(on: boolean) {
         minimapInVideo = on;

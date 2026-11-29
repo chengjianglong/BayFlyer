@@ -49,10 +49,11 @@ const page = await browser.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-await page.goto("http://localhost:5173/?autostart&record&time=15.6");
+// Use the stable build by default: the dev server reloads the page whenever a file changes.
+await page.goto(`${process.env.BASE ?? "http://localhost:4173/"}?autostart&record&time=15.6`);
 await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 120_000 });
 await page.evaluate(() => window.bayflyer.showMinimap(true));
-const points = await page.evaluate(async () => (await import("/src/geo.ts")).SPAWN_POINTS);
+const points = await page.evaluate(() => window.bayflyer.spawnPoints);
 
 const smooth = (t) => t * t * (3 - 2 * t);
 const clamp01 = (x) => Math.min(1, Math.max(0, x));

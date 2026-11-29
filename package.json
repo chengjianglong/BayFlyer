@@ -17,7 +17,8 @@
     "record:bayarea": "node scripts/record-bayarea-tour.mjs",
     "ios:sync": "npm run build && npx cap sync ios",
     "ios:open": "npx cap open ios",
-    "ios:install": "node scripts/ios-install.mjs"
+    "ios:install": "node scripts/ios-install.mjs",
+    "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.3",
