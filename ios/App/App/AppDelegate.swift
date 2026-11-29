@@ -1,4 +1,5 @@
 import UIKit
+import AVFoundation
 import Capacitor
 
 @UIApplicationMain
@@ -7,7 +8,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Game sound plays even with the Ring/Silent switch on silent (iOS otherwise mutes web audio
+        // in the web view), mixed with any music already playing.
+        configureAudioSession()
         return true
     }
 
@@ -25,7 +28,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Called as part of the transition from the background to the active state; here you can undo many of the changes made on entering the background.
     }
 
+    private func configureAudioSession() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
+        } catch {
+            print("BayFlyer: audio session setup failed: \(error)")
+        }
+    }
+
     func applicationDidBecomeActive(_ application: UIApplication) {
+        // Calls, Siri or other apps can take the audio session; take it back when we return.
+        configureAudioSession()
         // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
     }
 

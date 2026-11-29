@@ -260,6 +260,9 @@ export class FlightAudio {
         this.ctx = new Ctx({ latencyHint: "interactive" });
         this.synth = new FlightSynth(this.ctx);
         this.synth.muted = this.mutedPref;
+        const ctx = this.ctx;
+        ctx.addEventListener("statechange", () => console.info(`Audio: ${ctx.state}`));
+        console.info(`Audio: created (${ctx.state}, ${ctx.sampleRate} Hz, muted: ${this.mutedPref})`);
       }
       if (this.ctx.state !== "running") await this.ctx.resume();
     } catch (err) {
