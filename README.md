@@ -424,7 +424,8 @@ HIDE_HUD=1 node scripts/aircraft-views.mjs 15.75   # aircraft beauty shots from 
 - [x] Ships and animated water; ring courses with timed challenges; minimap; settings
 - [x] Fly over any address: start address or general location, optional destination, autopilot with safe heights
 - [x] App Store readiness: privacy manifest, release script, screenshots, listing and privacy policy (`docs/appstore/`); free, no in-app purchases
-- [ ] App Store release (App Store Connect steps in [`docs/appstore/README.md`](docs/appstore/README.md)); Developer ID signing and notarization for the Mac app
+- [x] App Store submission: iOS 1.0 submitted for review on Nov 29, 2026 (steps in [`docs/appstore/README.md`](docs/appstore/README.md)); privacy policy and support page on GitHub Pages
+- [ ] Developer ID signing and notarization for the Mac app
 
 ## Developer
 
