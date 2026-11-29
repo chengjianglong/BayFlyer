@@ -285,6 +285,27 @@ export class FlightAudio {
     this.synth?.update(frame);
   }
 
+  /** Course sounds: a bright two-note chime per gate, a low buzz for a miss, a fanfare at the finish. */
+  chime(kind: "ring" | "miss" | "finish") {
+    const ctx = this.ctx;
+    if (!ctx || this.mutedPref) return;
+    const notes = kind === "ring" ? [880, 1320] : kind === "miss" ? [220, 185] : [660, 880, 1100, 1320];
+    const t0 = ctx.currentTime;
+    notes.forEach((f, i) => {
+      const at = t0 + i * (kind === "finish" ? 0.12 : 0.08);
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = kind === "miss" ? "square" : "sine";
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(kind === "miss" ? 0.06 : 0.16, at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + (kind === "finish" ? 0.5 : 0.25));
+      o.connect(g).connect(ctx.destination);
+      o.start(at);
+      o.stop(at + 0.6);
+    });
+  }
+
   get running() {
     return this.ctx?.state === "running";
   }

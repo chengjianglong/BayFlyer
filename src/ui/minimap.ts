@@ -10,6 +10,8 @@ export class Minimap {
   private lastTrail = 0;
   /** "region" shows the whole Bay Area; "local" follows the aircraft at ~30 km across. */
   zoom: "region" | "local" = "region";
+  /** Live aircraft to draw (lon, lat, track). */
+  traffic: { lon: number; lat: number; track: number }[] = [];
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -97,6 +99,23 @@ export class Minimap {
         ctx.fillStyle = "rgba(255,255,255,0.75)";
         ctx.fillText(sp.name, x + 4, y + 3);
       }
+    }
+
+    // Live air traffic.
+    ctx.fillStyle = "#7fd4ff";
+    for (const t of this.traffic) {
+      const [x, y] = P([t.lon, t.lat]);
+      if (x < -5 || y < -5 || x > cssW + 5 || y > cssH + 5) continue;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate((t.track * Math.PI) / 180);
+      ctx.beginPath();
+      ctx.moveTo(0, -4);
+      ctx.lineTo(3, 3);
+      ctx.lineTo(-3, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
 
     // Aircraft.

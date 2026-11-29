@@ -3,6 +3,9 @@
   "appName": "BayFlyer",
   "webDir": "dist",
   "backgroundColor": "#05080c",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  },
   "ios": {
     "contentInset": "never",
     "scrollEnabled": false,

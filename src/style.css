@@ -566,3 +566,64 @@ body.resuming .start .launch { display: none; }
   border: 1px solid var(--hairline); background: rgba(255,255,255,0.04); color: var(--text);
 }
 .wx button.active { border-color: #8fc7ff; background: rgba(120,180,255,0.14); color: #d6ebff; }
+
+/* Ring courses */
+.mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mode button {
+  font: inherit; text-align: left; cursor: pointer; padding: 8px 10px; border-radius: 12px;
+  border: 1px solid var(--hairline); background: rgba(255,255,255,0.04); color: var(--text);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.mode button span { font-size: 13px; font-weight: 650; }
+.mode button small { font-size: 11px; color: var(--muted); }
+.mode button.active { border-color: #ffb347; background: rgba(255,170,70,0.14); }
+.travel-regions button.challenge { border: 1px solid rgba(255,170,70,0.45); }
+.course-hud {
+  position: absolute; left: 50%; transform: translateX(-50%); top: max(58px, calc(env(safe-area-inset-top) + 48px));
+  display: flex; align-items: baseline; gap: 14px; padding: 8px 16px; border-radius: 999px;
+  background: var(--glass-strong); border: 1px solid rgba(255,170,70,0.5); font-size: 13px; color: var(--muted);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); pointer-events: none; z-index: 2;
+}
+.course-hud[hidden] { display: none; }
+#course-name { color: var(--text); font-weight: 650; }
+#course-time { color: #ffc27a; font-size: 20px; font-variant-numeric: tabular-nums; }
+body.touch-ui .course-hud { top: max(64px, calc(env(safe-area-inset-top) + 56px)); }
+.course-arrow { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; }
+.course-arrow[hidden] { display: none; }
+.course-arrow-glyph {
+  position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  color: #ffb347; font-size: 20px; text-shadow: 0 0 8px rgba(0,0,0,0.6);
+}
+.course-arrow:not(.edge) .course-arrow-glyph { border: 2px solid #ffb347; border-radius: 50%; font-size: 0; }
+.course-arrow-dist { position: absolute; left: -40px; top: 18px; width: 80px; text-align: center; font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
+.course-flash {
+  position: absolute; left: 50%; top: 32%; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px;
+  background: rgba(200,60,40,0.85); color: #fff; font-weight: 700; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 2;
+}
+.course-flash.show { opacity: 1; }
+.course-result { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 6; pointer-events: none; }
+.course-result[hidden] { display: none; }
+.course-result-card {
+  pointer-events: auto; width: min(360px, calc(100vw - 32px)); box-sizing: border-box; padding: 22px; border-radius: 20px; text-align: center;
+  background: var(--glass-strong); border: 1px solid rgba(255,170,70,0.5); box-shadow: var(--shadow);
+  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+}
+.course-result-card h2 { margin: 0; font-size: 20px; }
+.course-result-time { margin: 8px 0 4px; font-size: 48px; font-weight: 750; color: #ffc27a; font-variant-numeric: tabular-nums; }
+.course-result-card p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+.course-result-card button {
+  display: block; width: 100%; margin-top: 8px; font: inherit; font-size: 16px; padding: 11px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--hairline); background: rgba(255,255,255,0.07); color: var(--text);
+}
+.course-result-card button.primary { background: linear-gradient(135deg, #ff6b4a, #ff9a5c); border: 0; color: #fff; font-weight: 700; }
+.settings label.toggle { flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: 13px; cursor: pointer; }
+.settings label.toggle input { width: auto; margin: 0; accent-color: #ff8a5c; }
+/* Course HUD on phones: clear of the (possibly wrapping) button row. */
+@media (max-height: 500px) {
+  body.touch-ui .course-hud { top: auto; bottom: max(62px, calc(env(safe-area-inset-bottom) + 52px)); padding: 5px 12px; gap: 10px; font-size: 11px; }
+  body.touch-ui #course-name { display: none; }
+  body.touch-ui #course-time { font-size: 16px; }
+}
+@media (max-width: 500px) and (orientation: portrait) {
+  body.touch-ui .course-hud { top: 262px; }
+}

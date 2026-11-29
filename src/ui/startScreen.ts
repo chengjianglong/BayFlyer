@@ -1,6 +1,7 @@
 import { REGIONS, SPAWN_POINTS, type Region } from "../geo";
 import { formatClock, lightingPresets } from "../env/timeOfDay";
 import { WEATHER, type WeatherId } from "../env/weather";
+import { COURSES, bestTime, formatRaceTime } from "../game/courses";
 
 export interface StartScreenOptions {
   initialSpawn: number;
@@ -38,6 +39,7 @@ export class StartScreen {
   private hours: number;
   private region: Region;
   private weather: WeatherId;
+  private course: string | undefined;
   private readonly button: HTMLButtonElement;
   private readonly status: HTMLElement;
 
@@ -55,6 +57,7 @@ export class StartScreen {
     this.buildRegions();
     this.buildTimeOfDay();
     this.buildWeather();
+    this.buildChallenges();
     this.buildSettings();
     document.getElementById("controls-hint")!.innerHTML = opts.touch
       ? "<b>Touch</b> &nbsp;Left thumb steers &middot; right thumb sets throttle &middot; <b>❚❚</b> pauses"
@@ -73,6 +76,39 @@ export class StartScreen {
 
   get selectedWeather() {
     return this.weather;
+  }
+
+  /** A ring course to start at takeoff, or undefined for free flight. */
+  get selectedCourse() {
+    return this.course;
+  }
+
+  private buildChallenges() {
+    const group = document.getElementById("mode")!;
+    const options: [string | undefined, string, string][] = [
+      [undefined, "Free flight", "Fly anywhere"],
+      ...COURSES.map((c): [string, string, string] => {
+        const best = bestTime(c.id);
+        return [c.id, c.name, best ? `Best ${formatRaceTime(best)}` : `${c.gates.length} gates`];
+      }),
+    ];
+    for (const [id, name, sub] of options) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.role = "radio";
+      b.dataset.course = id ?? "";
+      b.innerHTML = `<span></span><small></small>`;
+      b.querySelector("span")!.textContent = name;
+      b.querySelector("small")!.textContent = sub;
+      b.classList.toggle("active", id === this.course);
+      b.addEventListener("click", () => {
+        this.course = id;
+        for (const o of group.querySelectorAll("button")) o.classList.toggle("active", o === b);
+        const label = this.button.querySelector("span:last-child");
+        if (label) label.textContent = id ? "Start challenge" : "Take off";
+      });
+      group.append(b);
+    }
   }
 
   private buildWeather() {
@@ -181,6 +217,20 @@ export class StartScreen {
     };
     const token = document.getElementById("token-input") as HTMLInputElement;
     const quality = document.getElementById("quality-select") as HTMLSelectElement;
+    const traffic = document.getElementById("traffic-toggle") as HTMLInputElement;
+    const ships = document.getElementById("ships-toggle") as HTMLInputElement;
+    traffic.checked = read("bayflyer.traffic") !== "off";
+    ships.checked = read("bayflyer.ships") !== "off";
+    // These two apply at the next flight, without a reload.
+    for (const [el, key] of [[traffic, "bayflyer.traffic"], [ships, "bayflyer.ships"]] as const) {
+      el.addEventListener("change", () => {
+        try {
+          localStorage.setItem(key, el.checked ? "on" : "off");
+        } catch {
+          /* ignore */
+        }
+      });
+    }
     token.value = read(TOKEN_KEY);
     quality.value = read(QUALITY_KEY);
     document.getElementById("settings-apply")!.addEventListener("click", () => {

@@ -38,6 +38,8 @@
         <div class="pause-main">
           <h2>Paused</h2>
           <button type="button" id="pause-resume" class="primary">Resume flying</button>
+          <button type="button" id="pause-restart" hidden>Restart challenge</button>
+          <button type="button" id="pause-quit" hidden>Quit challenge</button>
           <button type="button" id="pause-travel">Fly somewhere else&hellip;</button>
           <button type="button" id="pause-sound">Sound: on</button>
           <button type="button" id="pause-weather">Weather: Clear</button>
@@ -86,6 +88,23 @@
       </div>
     </div>
     <div id="view-toast" class="view-toast" aria-live="polite"></div>
+    <div id="course-hud" class="course-hud" hidden>
+      <span id="course-name"></span><span id="course-progress"></span><b id="course-time">0:00.0</b>
+    </div>
+    <div id="course-flash" class="course-flash"></div>
+    <div id="course-arrow" class="course-arrow" hidden>
+      <div class="course-arrow-glyph">&#9650;</div>
+      <div class="course-arrow-dist"></div>
+    </div>
+    <div id="course-result" class="course-result" hidden>
+      <div class="course-result-card">
+        <h2 id="course-result-title">Course complete</h2>
+        <div id="course-result-time" class="course-result-time"></div>
+        <p id="course-result-detail"></p>
+        <button type="button" id="course-again" class="primary">Fly again</button>
+        <button type="button" id="course-free">Free flight</button>
+      </div>
+    </div>
     <div id="rotate-hint" class="rotate-hint">Turn your phone sideways for the best view</div>
     <div id="travel" class="travel" hidden>
       <div class="travel-panel">
@@ -125,6 +144,11 @@
         </section>
 
         <section class="launch-section">
+          <h2>Mode</h2>
+          <div id="mode" class="mode" role="radiogroup"></div>
+        </section>
+
+        <section class="launch-section">
           <h2>Weather</h2>
           <div id="wx" class="wx" role="radiogroup"></div>
         </section>
@@ -146,6 +170,8 @@
               <option value="low">Battery saver</option>
             </select>
           </label>
+          <label class="toggle"><input id="traffic-toggle" type="checkbox" checked /> Live air traffic (ADS-B from adsb.lol)</label>
+          <label class="toggle"><input id="ships-toggle" type="checkbox" checked /> Ferries, ships and sailboats</label>
           <button id="settings-apply" type="button">Apply and reload</button>
         </details>
 

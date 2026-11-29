@@ -64,6 +64,47 @@ Google's photogrammetry is unlit, and its water is a flat texture, so BayFlyer a
 <img src="docs/media/before-after.jpg" alt="Before and after the photographic rendering pass, over the Bay toward Oakland">
 <sub>Before (left) and after (right): over Yerba Buena Island toward Oakland.</sub>
 
+## Weather
+
+Pick the weather on the launch screen, press **F** in flight, or use **Weather** in the pause menu (`src/env/weather.ts`):
+
+| Preset | What it does |
+|---|---|
+| **Clear** | Long visibility and a few fair-weather cumulus. |
+| **Hazy** | A soft summer haze and scattered clouds. |
+| **Marine layer** | San Francisco's fog: a low bank, about 300 m deep, comes in from the Pacific through the Golden Gate and thins out toward the East Bay and inland. You can fly above it, or dive into it. |
+| **Overcast** | A grey ceiling and flat light: no sun glint, dimmer sunlight. |
+
+The fog is a depth-aware full-screen pass. For every pixel it measures how much of the view ray lies inside the fog layer, and it breaks the layer up with slowly drifting noise into banks and gaps. The fog colour follows the light from midday through golden hour to night. The aircraft, the city, and the sky are all fogged consistently.
+
+<img src="docs/media/weather.jpg" alt="The four weather presets at the Golden Gate">
+<sub>Clear, hazy, marine layer, and overcast at the Golden Gate.</sub>
+
+## Challenges
+
+Three timed ring courses. Choose one under **Mode** on the launch screen, or from **Challenges** in the travel menu (**M**):
+
+| Course | Route |
+|---|---|
+| **Golden Gate Run** | In from the Pacific, *under* the Golden Gate Bridge, along the waterfront and past Alcatraz (8 gates) |
+| **Bay Circuit** | Alcatraz, Angel Island, Sausalito and back over the bridge (7 gates) |
+| **Napa Valley Sprint** | Low and fast up the valley floor (6 gates) |
+
+The next gate glows orange, and an on-screen marker (an edge arrow when it's off-screen) points the way with the distance. A missed gate or a crash adds 5 s. Best times are saved on the device and shown on the launch screen. Collision uses two rays, one straight down and one along the flight path, against the real 3D tiles. Because of that you can fly under the bridge deck but not through a tower. `node scripts/check-courses.mjs` verifies that every leg clears the terrain, and that an autopilot can fly each course.
+
+<img src="docs/media/challenge.jpg" alt="Golden Gate Run: lining up for the gate under the Golden Gate Bridge">
+
+## Bay traffic
+
+- **Real aircraft, live.** Live ADS-B positions from [adsb.lol](https://adsb.lol) (open data) within about 110 km of the Bay, refreshed every 6 s and dead-reckoned in between. Aircraft within 45 km get a 3D airliner (or a smaller model for light aircraft), and they show a label with the callsign and altitude. All of them appear on the minimap as blue arrows. adsb.lol doesn't send CORS headers, so the requests are relayed:
+  - The Vite dev and preview servers proxy `/adsb` (see `vite.config.ts`).
+  - The iOS app fetches natively (`CapacitorHttp`).
+  - For any other static hosting, run `node scripts/traffic-proxy.mjs` and open BayFlyer with `?traffic=http://<host>:8787`.
+  - You can turn live traffic off in Settings.
+- **Ships.** Commuter ferries run between the Ferry Building and Sausalito, Oakland and Larkspur. Container ships pass through the Golden Gate to the Port of Oakland, and sailboats are out off Sausalito and around Alcatraz. Each one has a wake and moves with the swell (`src/game/ships.ts`; models from `scripts/aircraft/vessels.mjs`). Ships can also be turned off in Settings.
+
+<img src="docs/media/bay-traffic.jpg" alt="A container ship heading for the Golden Gate, a ferry and a sailboat; live airliners labelled near SFO">
+
 ## Sound
 
 All sound is synthesized live with the Web Audio API, so there are no audio files. It follows the simulation (`src/audio/flightAudio.ts`):
@@ -223,6 +264,7 @@ URL options:
 | Cockpit view | C | |
 | Photo orbit camera | P | |
 | Time of day ±30 min | T / G | |
+| Weather: clear / hazy / marine layer / overcast | F | |
 | Travel menu (23 destinations) | M | |
 | Minimap zoom: region / 30 km | Z | |
 | Respawn / next destination | R / N | |
@@ -240,7 +282,8 @@ Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (glob
                                                  │   │
                                                  └─► Aircraft (glTF: surfaces, prop, lights) + cameras + HUD + minimap
                                                      │                       └─► procedural audio (Web Audio)
-                     collision: scene.sampleHeight() under the aircraft → crash, recover above the site
+                     collision: rays down and ahead (scene.pickFromRay) → crash, recover above the site
+ weather post-process (fog layer, clouds) · ring courses · ships · live ADS-B traffic (adsb.lol via proxy)
 ```
 
 | Path | What |
@@ -253,6 +296,10 @@ Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (glob
 | `src/world.ts` | Viewer, sky, tone mapping, and the Google tileset |
 | `src/env/look.ts` | Photographic look: water, aerial perspective, time-of-day light |
 | `src/env/timeOfDay.ts` | Real sun position for the Bay, and today's sunrise / golden hour / night presets |
+| `src/env/weather.ts` | Weather presets: marine-layer fog pass, haze, overcast grading, clouds |
+| `src/game/courses.ts`, `src/game/courseRunner.ts` | Ring courses: gates, timing, penalties, pointer, best times |
+| `src/game/ships.ts` | Ferries, container ships and sailboats on scripted routes |
+| `src/live/traffic.ts` | Live ADS-B air traffic: polling, dead reckoning, models, labels, minimap dots |
 | `src/audio/flightAudio.ts` | Procedural engine, wind, stall horn, and crash sound |
 | `src/ui/startScreen.ts` | Launch screen: destinations, time of day, settings |
 | `src/ui/touch.ts`, `src/platform.ts` | Touch controls, and per-device detection and quality |
@@ -260,7 +307,7 @@ Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (glob
 | `src/session.ts`, `src/migrateStorage.ts` | Flight resume across reloads; settings carried over from the old name |
 | `src/geo.ts` | 23 destinations by region, geoid offset, Bay Area bounds |
 | `src/data/bayLand.json` | Bay Area coastline for the minimap (Natural Earth, built by `scripts/build-shoreline.mjs`) |
-| `scripts/aircraft/` | Aircraft generator: geometry, procedural textures, baked ambient occlusion, glTF output |
+| `scripts/aircraft/` | Aircraft generator: geometry, procedural textures, baked ambient occlusion, glTF output; also the ring, ships and airliner (`ring.mjs`, `vessels.mjs`) |
 | `ios/` | Native iPad/iPhone app (Capacitor) |
 | `docs/brand/` | App icon and key art |
 | `unreal/` | Archived Unreal Engine 5 prototype (not used) |
@@ -282,7 +329,7 @@ The shots, autopilot targets, camera moves, captions, and time-lapse are defined
 ## Development
 
 ```sh
-npm test                 # flight model (incl. rudder), autopilot, geography unit tests
+npm test                 # flight model (incl. rudder), autopilot, course unit tests
 npm run build:aircraft   # regenerate public/models/bayflyer-trainer.glb after editing scripts/aircraft/
 npm run icons            # regenerate every icon and launch screen from docs/brand/bayflyer-icon-source.webp
 ```
@@ -298,6 +345,7 @@ node scripts/mobile-check.mjs    # WebKit (Safari engine) as iPhone and iPad: to
 node scripts/audio-check.mjs     # live audio in Chrome and WebKit/iPad: throttle, wind, cockpit, pause, mute
 node scripts/audio-sample.mjs    # renders and measures a 16 s sound sample (needs the dev server, :5173)
 node scripts/check-destinations.mjs   # every destination clears the 3D terrain ahead
+node scripts/check-courses.mjs        # every course leg clears the terrain; autopilot flies each course
 node scripts/region-tour.mjs          # flies to every destination via the travel menu, screenshots
 HIDE_HUD=1 node scripts/aircraft-views.mjs 15.75   # aircraft beauty shots from 4 angles
 ```
@@ -312,9 +360,9 @@ HIDE_HUD=1 node scripts/aircraft-views.mjs 15.75   # aircraft beauty shots from 
 - [x] Continuous flight: auto-resume after reloads, pause, explicit End flight
 - [x] iPhone & iPad: native app, touch controls with rudder, tilt steering, per-device quality
 - [x] Launch screen with a live 3D preview; autopilot-driven cinematic video renderer
-- [ ] Weather presets and the Golden Gate marine-layer fog
-- [ ] Live air traffic (adsb.lol / OpenSky, via a small CORS proxy)
-- [ ] Ships, and ring courses with challenges
+- [x] Weather presets and the Golden Gate marine-layer fog
+- [x] Live air traffic (adsb.lol, via a small CORS proxy)
+- [x] Ships and animated water; ring courses with timed challenges; minimap; settings
 - [ ] App Store / TestFlight release
 
 ## Developer

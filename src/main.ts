@@ -10,6 +10,10 @@ import { FlightCamera } from "./flight/camera";
 import { TimeOfDay } from "./env/timeOfDay";
 import { PhotoLook } from "./env/look";
 import { WEATHER, Weather, type WeatherId } from "./env/weather";
+import { CourseRunner } from "./game/courseRunner";
+import { COURSES } from "./game/courses";
+import { Ships } from "./game/ships";
+import { LiveTraffic, trafficEnabled } from "./live/traffic";
 import { Controls } from "./input";
 import { Hud } from "./ui/hud";
 import { Minimap } from "./ui/minimap";
@@ -66,6 +70,11 @@ function spawnState(sp: SpawnPoint): FlightState {
     speed: 60,
     throttle: 0.5,
   };
+}
+
+/** First surface hit along a ray (Cesium's Scene.pickFromRay: public at runtime, missing from its types). */
+function pickRay(scene: Cesium.Scene, ray: Cesium.Ray, ignore: object[]): { position?: Cesium.Cartesian3 } | undefined {
+  return (scene as unknown as { pickFromRay(r: Cesium.Ray, x: object[]): { position?: Cesium.Cartesian3 } | undefined }).pickFromRay(ray, ignore);
 }
 
 function outsideBay(carto: Cesium.Cartographic): boolean {
@@ -147,7 +156,7 @@ interface PreviewController {
   setDestination(index: number): void;
   setTime(hours: number): void;
   setWeather(id: WeatherId): void;
-  takeoff(): void;
+  takeoff(courseId?: string): void;
 }
 
 async function start(spawnIndex: number, token: string, resume?: SavedFlight, opts: StartOptions = {}): Promise<PreviewController | undefined> {
@@ -176,6 +185,20 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
   const camera = new FlightCamera(scene.camera);
   const controls = new Controls(scene.canvas);
   const hud = new Hud();
+  // Ring courses (created below, once teleport/audio helpers exist).
+  let courses: CourseRunner;
+  // Bay traffic: ferries, container ships and sailboats on scripted routes.
+  const ships = new Ships(scene);
+  let shipsOn = true;
+  try {
+    shipsOn = localStorage.getItem("bayflyer.ships") !== "off";
+  } catch {
+    /* ignore */
+  }
+  if (shipsOn) void ships.load().catch((e) => console.warn("Ships failed to load", e));
+  // Real aircraft around the Bay (ADS-B), unless turned off in Settings. Not in record mode (repeatable renders).
+  const traffic = new LiveTraffic(scene);
+  if (trafficEnabled() && !new URLSearchParams(location.search).has("record")) traffic.start();
   const minimap = new Minimap($<HTMLCanvasElement>("minimap"), quality.touch);
   let menuOpen = false;
   let minimapInVideo = false;
@@ -234,6 +257,16 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     camera.reset();
     minimap.resetTrail();
   };
+
+  courses = new CourseRunner(scene, {
+    teleport: (s) => {
+      teleport({ name: "course", lon: s.lon, lat: s.lat, heightMsl: s.alt, heading: s.heading }, 75, 0.65);
+      camera.mode = "chase";
+      plane.cockpitView = false;
+      minimap.resetTrail();
+    },
+    sound: (kind) => audio.chime(kind),
+  });
 
   // Camera views: chase, cockpit and photo orbit. The CAM button shows the current view, and a
   // short banner announces each change.
@@ -319,6 +352,23 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     (open) => (menuOpen = open),
   );
   controls.on("KeyM", () => travel.toggle());
+  {
+    // Challenges column in the travel menu.
+    const col = document.createElement("section");
+    col.innerHTML = "<h3>Challenges</h3>";
+    for (const c of COURSES) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "challenge";
+      b.textContent = c.name;
+      b.addEventListener("click", () => {
+        travel.setOpen(false);
+        void courses.start(c);
+      });
+      col.append(b);
+    }
+    $("travel").querySelector(".travel-regions")!.append(col);
+  }
   // Pause menu: stop flying at any moment, friendly and reversible.
   let pauseOpen = false;
   const pauseMenu = $("pause-menu");
@@ -330,12 +380,22 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     if (open && travel.open) travel.setOpen(false);
     pauseOpen = open;
     pauseMenu.hidden = !open;
+    $("pause-restart").hidden = !courses.course;
+    $("pause-quit").hidden = !courses.course;
     showConfirm(open && confirmEnd);
     if (open && document.pointerLockElement) document.exitPointerLock();
     if (open) ($(confirmEnd ? "pause-end-no" : "pause-resume") as HTMLButtonElement).focus();
   };
   $("pause-button").addEventListener("click", () => setPaused(true));
   $("pause-resume").addEventListener("click", () => setPaused(false));
+  $("pause-restart").addEventListener("click", () => {
+    setPaused(false);
+    if (courses.course) void courses.start(courses.course);
+  });
+  $("pause-quit").addEventListener("click", () => {
+    setPaused(false);
+    courses.stop();
+  });
   $("pause-travel").addEventListener("click", () => {
     setPaused(false);
     travel.setOpen(true);
@@ -464,6 +524,8 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     const sky = skyAt(state.position);
     const sun = updateSunLight(scene, viewer.clock.currentTime, sky, weather.current.overcast);
     look.update(scene, sun.sinElevation, sun.darkness);
+    ships.update(dt, simTime);
+    traffic.update(new Cesium.Cartesian3(...state.position));
     weather.update(sun.sinElevation);
     let input: FlightInput = controls.read();
     if (touch) {
@@ -492,17 +554,27 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     } else if (ready && crashedAt === undefined) {
       step(DEFAULT_PARAMS, state, input, sky, dt);
 
-      // Collision against the photogrammetry: sample the surface under the plane.
+      // Collision against the photogrammetry, with two rays from the aircraft:
+      //  - straight down, to find the surface beneath it (under the Golden Gate that's the water,
+      //    not the bridge deck above);
+      //  - along the flight path, to catch towers, cliffs and buildings just ahead.
       const carto = Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...state.position));
+      const ignore: object[] = [plane.model, ...courses.primitives, ...ships.primitives, ...traffic.primitives];
+      let hitAhead = false;
       if (frame % 2 === 0) {
-        const h = scene.sampleHeight(carto, [plane.model]);
-        groundMsl = h === undefined ? undefined : ellipsoidToMsl(h);
+        const origin = new Cesium.Cartesian3(...add(state.position, scale(sky, 1.5)));
+        const down = pickRay(scene, new Cesium.Ray(origin, new Cesium.Cartesian3(...scale(sky, -1))), ignore);
+        groundMsl = down?.position ? ellipsoidToMsl(Cesium.Cartographic.fromCartesian(down.position).height) : undefined;
+        const lookAhead = Math.max(state.speed * 0.15, 6);
+        const ahead = pickRay(scene, new Cesium.Ray(new Cesium.Cartesian3(...state.position), new Cesium.Cartesian3(...state.forward)), ignore);
+        hitAhead = !!ahead?.position && Cesium.Cartesian3.distance(ahead.position, new Cesium.Cartesian3(...state.position)) < lookAhead;
       }
       const altMsl = ellipsoidToMsl(carto.height);
-      // The model origin sits ~1.3 m above the bottom of the wheels.
-      const hitSurface = groundMsl !== undefined && altMsl < groundMsl + 1.4;
-      if (hitSurface || altMsl < -5) {
+      // The model origin sits ~1.3 m above the bottom of the wheels; the sea surface is at 0 m.
+      const surface = Math.max(groundMsl ?? -Infinity, 0);
+      if (hitAhead || altMsl < surface + 1.4) {
         crashedAt = simTime;
+        courses.crashed();
       }
     } else if (crashedAt !== undefined && simTime - crashedAt > RESPAWN_DELAY_S) {
       recoverFromCrash();
@@ -514,6 +586,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     }
 
     plane.update(state, crashedAt === undefined ? input : NO_INPUT, dt, simTime, sun.darkness, crashedAt === undefined);
+    if (ready && crashedAt === undefined && dt > 0) courses.update(state.position);
     if (!recording) {
       audio.update({
         rpm: plane.engineRpm,
@@ -542,6 +615,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
               ? "Leaving the Bay Area — press M to travel"
               : "";
     if ((!recording || minimapInVideo) && ready) {
+      minimap.traffic = traffic.dots;
       minimap.draw(Cesium.Math.toDegrees(carto.longitude), Cesium.Math.toDegrees(carto.latitude), heading, simTime);
     }
     hud.update({
@@ -563,6 +637,20 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
       timeOfDay,
       look,
       weather,
+      courses,
+      ships,
+      traffic,
+      /** Highest surface (MSL) at each [lon, lat], from the 3D tiles. */
+      async surfaceMsl(points: [number, number][]) {
+        const carts = points.map(([lon, lat]) => Cesium.Cartographic.fromDegrees(lon, lat));
+        const out = await scene.sampleHeightMostDetailed(carts, [plane.model, ...courses.primitives]);
+        return out.map((c) => (c?.height === undefined ? null : Math.round(ellipsoidToMsl(c.height))));
+      },
+      coursesData: COURSES,
+      startCourse: (id: string) => {
+        const c = COURSES.find((x) => x.id === id);
+        if (c) void courses.start(c);
+      },
       quality,
       audio,
       camera,
@@ -683,7 +771,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
       weather.set(id);
       saveWeather(id);
     },
-    takeoff() {
+    takeoff(courseId?: string) {
       if (ready) return;
       // Fresh start at the chosen destination, from behind the aircraft.
       state = spawnState(SPAWN_POINTS[spawn]);
@@ -695,6 +783,8 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
       touch?.setThrottleLever(state.throttle, true);
       minimap.resetTrail();
       enterFlight();
+      const course = COURSES.find((c) => c.id === courseId);
+      if (course) void courses.start(course);
     },
   };
 }
@@ -732,7 +822,7 @@ function setupStartScreen() {
     onTakeoff: () => {
       void audio.start(); // inside the tap/click: browsers only allow sound after a user gesture
       clearFlight();
-      if (controller) controller.takeoff();
+      if (controller) controller.takeoff(screen.selectedCourse);
       else {
         takeoffRequested = true;
         screen.setStatus("Taking off as soon as the Bay Area has loaded…", false);
@@ -751,7 +841,7 @@ function setupStartScreen() {
     c.setDestination(screen.selectedSpawn);
     c.setTime(screen.selectedHours);
     c.setWeather(screen.selectedWeather);
-    if (takeoffRequested) c.takeoff();
+    if (takeoffRequested) c.takeoff(screen.selectedCourse);
     else screen.setStatus("Streaming the Bay Area…", true);
   });
 }
