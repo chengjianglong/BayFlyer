@@ -95,8 +95,12 @@ export class PhotoLook {
           tint *= mix(vec3(1.0), vec3(1.18, 0.86, 0.62), golden);
 
           // ---- Water detection: near sea level, geometrically flat, and water-coloured. ----
-          vec3 n = normalize(cross(dFdx(pEC), dFdy(pEC)));
-          float flatness = smoothstep(0.985, 0.998, abs(dot(n, upEC)));
+          // Guard the degenerate case: normalize(0) is NaN on Apple GPUs (black dots on iPhone/iPad).
+          vec3 nRaw = cross(dFdx(pEC), dFdy(pEC));
+          float nLen = length(nRaw);
+          vec3 n = nLen > 1e-10 ? nRaw / nLen : upEC;
+          // Loose: at tile seams the screen-space normal tilts, and a strict test leaves dark dashes.
+          float flatness = smoothstep(0.75, 0.92, abs(dot(n, upEC)));
           float level = smoothstep(9.0, 4.0, msl) * smoothstep(-14.0, -8.0, msl);
           float blueish = smoothstep(-0.01, 0.04, color.b - color.r) * smoothstep(-0.06, 0.0, color.b - color.g * 0.8);
           // Offshore, Google's tiles show the seafloor (tens of metres down, tinted lavender), not a
@@ -108,7 +112,7 @@ export class PhotoLook {
           vec3 result = land;
           if (waterMask > 0.001) {
             // Wave normal; detail below the pixel footprint fades out (no shimmer or moire).
-            float footprint = max(length(dFdx(horiz)), length(dFdy(horiz)));
+            float footprint = max(max(length(dFdx(horiz)), length(dFdy(horiz))), 1e-3);
             vec2 slope = waveSlope(horiz, u_time, footprint);
             vec3 eastEC = normalize(u_eastEC), northEC = normalize(u_northEC);
             vec3 nW = normalize(upEC - slope.x * eastEC - slope.y * northEC);
@@ -125,7 +129,7 @@ export class PhotoLook {
 
             // Sun glint: sharp nearby, spreading into a broad sheen with distance (unresolved waves
             // act like roughness). Only when the sun is up.
-            float rs = max(dot(refl, sunEC), 0.0);
+            float rs = clamp(dot(refl, sunEC), 0.0, 1.0);
             float spread = clamp(footprint / 6.0, 0.0, 1.0);
             float core = mix(1200.0, 90.0, spread);
             float glint = (pow(rs, core) * mix(5.0, 0.9, spread) + pow(rs, 24.0) * 0.12) * smoothstep(-0.02, 0.05, sunUp);
@@ -162,7 +166,12 @@ export class PhotoLook {
    * Per frame: the local frame under the camera, sky colours from the sun's elevation, and time.
    * @param sinSunElevation sine of the sun's elevation at the camera
    */
-  update(scene: Cesium.Scene, sinSunElevation: number) {
+  update(scene: Cesium.Scene, sinSunElevation: number, darkness = 0) {
+    // Hairline cracks between photogrammetry tiles show whatever is behind the map. Make that a
+    // deep-water colour (and hide the star field) in daylight, so cracks vanish into the Bay.
+    const daylight = 1 - darkness;
+    scene.backgroundColor = new Cesium.Color(0.035 * daylight + 0.005, 0.075 * daylight + 0.006, 0.09 * daylight + 0.012, 1);
+    if (scene.skyBox) scene.skyBox.show = darkness > 0.35;
     const camera = scene.camera;
     const carto = Cesium.Cartographic.fromCartesian(camera.positionWC);
     const groundWC = Cesium.Cartesian3.fromRadians(carto.longitude, carto.latitude, 0);

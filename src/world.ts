@@ -1,4 +1,5 @@
 import * as Cesium from "cesium";
+import type { QualityProfile } from "./platform";
 
 export interface World {
   viewer: Cesium.Viewer;
@@ -6,7 +7,7 @@ export interface World {
 }
 
 /** Creates the viewer and streams Google Photorealistic 3D Tiles through Cesium ion. */
-export async function createWorld(container: HTMLElement, ionToken: string | undefined): Promise<World> {
+export async function createWorld(container: HTMLElement, ionToken: string | undefined, quality: QualityProfile): Promise<World> {
   if (ionToken) Cesium.Ion.defaultAccessToken = ionToken;
 
   const viewer = new Cesium.Viewer(container, {
@@ -23,7 +24,7 @@ export async function createWorld(container: HTMLElement, ionToken: string | und
     infoBox: false,
     selectionIndicator: false,
     skyAtmosphere: new Cesium.SkyAtmosphere(),
-    msaaSamples: 4,
+    msaaSamples: quality.msaaSamples,
     showRenderLoopErrors: false, // handled in main.ts: the flight resumes after a reload
   });
 
@@ -54,10 +55,10 @@ export async function createWorld(container: HTMLElement, ionToken: string | und
     // We use no geocoder at all, which satisfies Google's "Google geocoder only" requirement.
     { onlyUsingWithGoogleGeocoder: true },
     {
-      maximumScreenSpaceError: 12,
-      // Bounded so long flights across the whole Bay Area stay within a browser tab's GPU memory.
-      cacheBytes: 768 * 1024 * 1024,
-      maximumCacheOverflowBytes: 384 * 1024 * 1024,
+      maximumScreenSpaceError: quality.maximumScreenSpaceError,
+      // Bounded so long flights stay within a browser tab's memory (much tighter on iPhone/iPad).
+      cacheBytes: quality.cacheMB * 1024 * 1024,
+      maximumCacheOverflowBytes: quality.cacheOverflowMB * 1024 * 1024,
       dynamicScreenSpaceError: true,
       foveatedScreenSpaceError: true,
       preloadFlightDestinations: true,
@@ -68,7 +69,7 @@ export async function createWorld(container: HTMLElement, ionToken: string | und
 
   // Soft sun shadows on the aircraft itself. The photogrammetry neither casts nor receives: it has
   // baked shadows from the aerial capture, and receiving produced large shadow-map artefacts.
-  viewer.shadows = true;
+  viewer.shadows = quality.shadows;
   tileset.shadows = Cesium.ShadowMode.DISABLED;
   const shadowMap = scene.shadowMap;
   shadowMap.softShadows = true;

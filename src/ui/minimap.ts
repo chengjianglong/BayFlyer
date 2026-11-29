@@ -11,7 +11,10 @@ export class Minimap {
   /** "region" shows the whole Bay Area; "local" follows the aircraft at ~30 km across. */
   zoom: "region" | "local" = "region";
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly touch = false,
+  ) {
     this.ctx = canvas.getContext("2d")!;
   }
 
@@ -115,6 +118,7 @@ export class Minimap {
     ctx.restore();
 
     ctx.fillStyle = "rgba(255,255,255,0.55)";
-    ctx.fillText(this.zoom === "region" ? "Bay Area · Z to zoom" : "30 km · Z for region", 6, cssH - 6);
+    const key = this.touch ? "tap" : "Z";
+    ctx.fillText(this.zoom === "region" ? `Bay Area · ${key} to zoom` : `30 km · ${key} for region`, 6, cssH - 6);
   }
 }

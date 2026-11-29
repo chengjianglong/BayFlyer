@@ -11,6 +11,8 @@ import { PhotoLook } from "./env/look";
 import { Controls } from "./input";
 import { Hud } from "./ui/hud";
 import { Minimap } from "./ui/minimap";
+import { TouchControls } from "./ui/touch";
+import { qualityProfile } from "./platform";
 import { type SavedFlight, clearFlight, loadFlight, saveFlight } from "./session";
 import { TravelMenu, fillDestinationSelect } from "./ui/travel";
 import { BAY_BOUNDS, SPAWN_POINTS, type SpawnPoint, ellipsoidToMsl, mslToEllipsoid } from "./geo";
@@ -110,13 +112,16 @@ function updateSunLight(scene: Cesium.Scene, time: Cesium.JulianDate, sky: Vec3)
   return { darkness: 1 - Cesium.Math.clamp((sinElevation + 0.1) / 0.15, 0, 1), sinElevation };
 }
 
+const quality = qualityProfile();
+if (quality.touch) document.body.classList.add("touch-ui");
+
 async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
   const status = $("start-status");
   status.textContent = "Connecting to Google Photorealistic 3D Tiles…";
 
   let world;
   try {
-    world = await createWorld($("viewer"), token || undefined);
+    world = await createWorld($("viewer"), token || undefined, quality);
   } catch (err) {
     console.error(err);
     status.textContent = `Could not load the 3D tiles: ${(err as Error).message}. Check the ion token.`;
@@ -130,11 +135,11 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
   const look = new PhotoLook(tileset);
   if (params.get("water") === "0") look.water = false;
   status.textContent = "Loading aircraft…";
-  const plane = await Aircraft.load(scene);
+  const plane = await Aircraft.load(scene, quality.environmentMap);
   const camera = new FlightCamera(scene.camera);
   const controls = new Controls(scene.canvas);
   const hud = new Hud();
-  const minimap = new Minimap($<HTMLCanvasElement>("minimap"));
+  const minimap = new Minimap($<HTMLCanvasElement>("minimap"), quality.touch);
   let menuOpen = false;
   let minimapInVideo = false;
 
@@ -197,6 +202,12 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
     camera.mode = camera.mode === "cockpit" ? "chase" : "cockpit";
     plane.cockpitView = camera.mode === "cockpit";
   });
+  const cycleCamera = () => {
+    const order = ["chase", "cockpit", "orbit"] as const;
+    camera.mode = order[(order.indexOf(camera.mode) + 1) % order.length];
+    plane.cockpitView = camera.mode === "cockpit";
+    camera.reset();
+  };
   controls.on("KeyP", () => {
     camera.mode = camera.mode === "orbit" ? "chase" : "orbit";
     plane.cockpitView = false;
@@ -240,6 +251,18 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
   });
   controls.on("Escape", () => travel.open && travel.setOpen(false));
   controls.on("KeyZ", () => minimap.toggleZoom());
+  $("minimap").addEventListener("click", () => minimap.toggleZoom());
+
+  // Touch controls for iPhone and iPad.
+  const touch = quality.touch
+    ? new TouchControls($("touch-controls"), {
+        camera: cycleCamera,
+        travel: () => travel.toggle(),
+        later: () => (timeOfDay.hours += 1),
+        earlier: () => (timeOfDay.hours -= 1),
+      })
+    : undefined;
+  touch?.setThrottleLever(state.throttle, true);
 
   // Hold the plane still until the city around the spawn point has streamed in.
   plane.update(state, NO_INPUT, 0, 0, 0, true);
@@ -249,9 +272,11 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
     if (ready) return;
     ready = true;
     $("start").hidden = true;
+    document.body.classList.add("flying");
     if (!recording) {
       hud.show();
       minimap.show();
+      touch?.show();
     }
   };
   const removeLoaded = tileset.initialTilesLoaded.addEventListener(() => {
@@ -271,8 +296,17 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
 
     const sky = skyAt(state.position);
     const sun = updateSunLight(scene, viewer.clock.currentTime, sky);
-    look.update(scene, sun.sinElevation);
+    look.update(scene, sun.sinElevation, sun.darkness);
     let input: FlightInput = controls.read();
+    if (touch) {
+      const t = touch.read();
+      input.pitch += t.pitch;
+      input.roll += t.roll;
+      // The touch throttle is a lever (absolute position): steer the throttle toward it.
+      if (touch.throttleTarget !== undefined) {
+        input.throttle += Math.max(-1, Math.min(1, (touch.throttleTarget - state.throttle) * 6));
+      }
+    }
     if (apTarget) {
       const { east, north } = eastNorth(state.position);
       const alt = ellipsoidToMsl(Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...state.position)).height);
@@ -342,6 +376,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
       tileset,
       timeOfDay,
       look,
+      quality,
       camera,
       aircraft: plane,
       teleport,

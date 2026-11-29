@@ -72,6 +72,36 @@ The minimap in the top right helps you find your way across the ~150 km play are
 
 Each start altitude is checked against the real 3D terrain ahead: `node scripts/check-destinations.mjs` requires at least 150 m of clearance for 4 km.
 
+## Play on iPhone & iPad
+
+FlyBay runs in Safari on iPhone and iPad, with touch controls. You can also add it to the Home Screen, where it launches full screen like an app.
+
+<table>
+  <tr>
+    <td width="40%"><img src="docs/media/mobile/iphone-landscape.jpg" alt="FlyBay on iPhone, landscape"><br><sub><b>iPhone.</b> Virtual stick, throttle lever, and a compact HUD and minimap.</sub></td>
+    <td width="40%"><img src="docs/media/mobile/ipad-napa.jpg" alt="FlyBay on iPad over Napa Valley"><br><sub><b>iPad.</b> Over Napa Valley.</sub></td>
+    <td width="20%"><img src="docs/media/mobile/iphone-portrait.jpg" alt="FlyBay on iPhone, portrait"><br><sub>Portrait works too.</sub></td>
+  </tr>
+</table>
+
+- **Stick (left):** drag to fly. Pull down for nose up, and drag sideways to roll. It has a dead zone and an expo curve for fine control.
+- **Throttle (right):** a lever that works like a real one.
+- **Buttons:**
+  - **CAM** cycles through chase, cockpit, and photo orbit.
+  - **MAP** opens the travel menu, which also has **End flight**.
+  - **±1h** changes the time of day.
+  - **TILT** steers by tilting the device. iOS only allows this over HTTPS.
+- **Minimap:** tap it to zoom.
+- **Graphics per device:** iPhone and iPad get lighter settings automatically, with less tile detail, a smaller memory budget, less antialiasing, no shadows, and (on iPhone) no live reflections. Override with `?quality=low|medium|high`.
+
+To try it from your Mac on the same Wi-Fi:
+
+```sh
+npm run build && npx vite preview --host --port 4173   # then open http://<your-mac-ip>:4173 in Safari
+```
+
+For **Add to Home Screen**, use Safari's Share menu. To deploy it, put `dist/` on any HTTPS static host; HTTPS also enables tilt steering.
+
 ## The aircraft
 
 An original high-wing, four-seat trainer. It is built entirely by a script in `scripts/aircraft/`, so it uses no third-party assets.
@@ -129,6 +159,7 @@ URL options: `?spawn=0..22`, `?time=14.5` (local Bay Area hour), `?camera=orbit`
 | Travel menu (23 destinations) | M | |
 | Minimap zoom: region / 30 km | Z | |
 | Respawn / next destination | R / N | |
+| End flight | X, or M → End flight | |
 
 ## How it works
 
@@ -179,6 +210,8 @@ npm run build:aircraft   # regenerate public/models/flybay-trainer.glb after edi
 npm run dev &            # then, with the dev server up:
 npm run smoke            # headless Chrome: loads the Bay, flies, sunset/night/cockpit screenshots -> test-output/
 npm run check:crash      # dives into the Bay, verifies crash + respawn
+node scripts/soak.mjs    # 8-minute continuous flight: reload resume, crash recovery, region jumps
+node scripts/mobile-check.mjs   # WebKit (Safari engine) as iPhone and iPad: touch stick, throttle, buttons
 HIDE_HUD=1 node scripts/aircraft-views.mjs 15.75   # aircraft beauty shots from 4 angles
 node scripts/check-destinations.mjs   # every destination clears the 3D terrain ahead
 node scripts/region-tour.mjs          # flies to every destination via the travel menu, screenshots -> test-output/regions/
@@ -191,6 +224,8 @@ node scripts/region-tour.mjs          # flies to every destination via the trave
 - [x] Autopilot and a deterministic cinematic video renderer
 - [x] The whole Bay Area: 23 destinations in five regions, travel menu, minimap
 - [x] Photographic rendering: real water, aerial perspective, filmic tone mapping
+- [x] Continuous flight: auto-resume after reloads, crash recovery, explicit End flight
+- [x] iPhone & iPad: touch controls, tilt steering, per-device quality, installable web app
 - [ ] Baked ambient occlusion on the aircraft
 - [ ] Weather presets and the Golden Gate marine-layer fog
 - [ ] Live air traffic (adsb.lol / OpenSky, via a small CORS proxy)

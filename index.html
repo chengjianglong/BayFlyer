@@ -2,7 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="FlyBay" />
+    <meta name="theme-color" content="#05080c" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <title>FlyBay</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ctext y=%2214%22 font-size=%2214%22%3E%E2%9C%88%3C/text%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/src/style.css" />
@@ -23,6 +30,18 @@
       T/G time &middot; M travel &middot; Z map zoom &middot; X end flight &middot; R respawn &middot; click to steer with mouse
     </div>
     <canvas id="minimap" class="minimap" hidden></canvas>
+    <div id="touch-controls" class="touch-controls" hidden>
+      <div class="stick" aria-label="Flight stick: drag to pitch and roll"><div class="stick-knob"></div></div>
+      <div class="throttle" aria-label="Throttle"><div class="throttle-track"></div><div class="throttle-lever"></div><span>THR</span></div>
+      <div class="touch-buttons">
+        <button type="button" data-action="camera" aria-label="Change camera">CAM</button>
+        <button type="button" data-action="travel" aria-label="Travel menu">MAP</button>
+        <button type="button" data-action="later" aria-label="Later in the day">+1h</button>
+        <button type="button" data-action="earlier" aria-label="Earlier in the day">−1h</button>
+        <button type="button" data-action="tilt" aria-label="Tilt to steer">TILT</button>
+      </div>
+    </div>
+    <div id="rotate-hint" class="rotate-hint">Turn your phone sideways for the best view</div>
     <div id="travel" class="travel" hidden>
       <div class="travel-panel">
         <h2>Fly to…</h2>

@@ -44,12 +44,13 @@ export class Aircraft {
     private readonly billboards: Cesium.BillboardCollection,
   ) {}
 
-  static async load(scene: Cesium.Scene): Promise<Aircraft> {
+  static async load(scene: Cesium.Scene, environmentMap = true): Promise<Aircraft> {
     const model = await Cesium.Model.fromGltfAsync({
       url: spec.model,
       shadows: Cesium.ShadowMode.ENABLED,
       // Reflections come from a live environment map of the sky around the plane.
       environmentMapOptions: {
+        enabled: environmentMap,
         maximumPositionEpsilon: 2000,
         maximumSecondsDifference: 300,
         // The environment map holds only sky; stand in for light bounced up from the Bay and the
