@@ -20,3 +20,4 @@ build/
 # macOS desktop build output
 desktop/app/
 desktop/release/
+!desktop/build/
