@@ -122,7 +122,14 @@ export class TouchControls {
 
     document.getElementById("touch-help-close")?.addEventListener("click", () => this.hideHelp());
     // A hardware keyboard (e.g. an iPad Magic Keyboard): show the key guide like on a Mac.
-    window.addEventListener("keydown", () => document.body.classList.add("has-keyboard"), { once: true });
+    // Typing in a text field (e.g. an address with the on-screen keyboard) doesn't count.
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      document.body.classList.add("has-keyboard");
+      window.removeEventListener("keydown", onKey);
+    };
+    window.addEventListener("keydown", onKey);
   }
 
   private lever: HTMLElement;

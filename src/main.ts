@@ -41,7 +41,7 @@ import { TravelMenu } from "./ui/travel";
 import { StartScreen } from "./ui/startScreen";
 import { lightingPresets } from "./env/timeOfDay";
 import { BAY_BOUNDS, SPAWN_POINTS, type SpawnPoint, ellipsoidToMsl, mslToEllipsoid } from "./geo";
-import { type Vec3, add, deg, dot, normalize, scale } from "./vec";
+import { type Vec3, add, deg, dot, normalize, scale, sub } from "./vec";
 
 // CesiumJS loads its workers and assets from here (copied by vite-plugin-static-copy).
 (window as unknown as { CESIUM_BASE_URL: string }).CESIUM_BASE_URL = new URL("./cesium/", location.href).href;
@@ -53,6 +53,25 @@ const TOKEN_KEY = "bayflyer.ionToken";
 
 const params = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+/** Render failures in a row (each within two minutes of the last), kept across reloads. */
+const FAIL_KEY = "bayflyer.renderFailures";
+function recentRenderFailures(): number {
+  try {
+    const f = JSON.parse(localStorage.getItem(FAIL_KEY) ?? "null") as { n: number; at: number } | null;
+    return f && Date.now() - f.at < 120_000 ? f.n : 0;
+  } catch {
+    return 0;
+  }
+}
+function noteRenderFailure(n: number) {
+  try {
+    if (n) localStorage.setItem(FAIL_KEY, JSON.stringify({ n, at: Date.now() }));
+    else localStorage.removeItem(FAIL_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 function storedToken(): string {
   try {
@@ -548,10 +567,22 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
   // If rendering ever fails (e.g. the browser drops the GPU context after a long flight), reload:
   // the saved flight resumes right where it was.
   scene.renderError.addEventListener((_scene, error) => {
-    console.error("Render error, resuming flight after reload:", error);
-    saveFlight({ state, spawn, hours: timeOfDay.hours, camera: camera.mode });
+    const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    console.error(`Render error: ${message}`, error instanceof Error ? (error.stack ?? "") : "");
+    // Recover by reloading, but never loop: if rendering keeps failing right after reloads, stop,
+    // drop the saved flight and show what went wrong on the launch screen.
+    const failures = recentRenderFailures() + 1;
+    noteRenderFailure(failures);
     $("start").hidden = false;
-    $("start-status").textContent = "Graphics hiccup — resuming your flight…";
+    document.body.classList.remove("resuming", "flying");
+    if (failures >= 3) {
+      clearFlight();
+      noteRenderFailure(0);
+      $("start-status").textContent = `Graphics error: ${message}. Try Settings → Graphics → Battery saver.`;
+      return;
+    }
+    if (ready) saveFlight({ state, spawn, hours: timeOfDay.hours, camera: camera.mode, place: pin.target, circling });
+    $("start-status").textContent = ready ? "Graphics hiccup — resuming your flight…" : "Graphics hiccup — reloading…";
     setTimeout(() => location.reload(), 1200);
   });
   // Esc: close the travel menu, close the pause menu, or pause.
@@ -731,7 +762,9 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
         time: simTime,
       });
     }
-    camera.lookAt = circling && ready && crashedAt === undefined ? pin.ground : undefined;
+    // Frame the address once close; on the way there, the ordinary chase view looks ahead.
+    const nearPin = pin.ground !== undefined && Math.hypot(...sub(pin.ground, state.position)) < 2000;
+    camera.lookAt = circling && nearPin && ready && crashedAt === undefined ? pin.ground : undefined;
     camera.update(state, sky, dt);
 
     const carto = Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...state.position));

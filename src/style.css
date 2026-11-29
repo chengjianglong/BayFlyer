@@ -676,8 +676,10 @@ body.touch-ui .course-hud { top: max(64px, calc(env(safe-area-inset-top) + 56px)
 .place-hud button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 .place-hud button:hover { border-color: var(--accent); }
 body.touch-ui .place-hud { top: max(64px, calc(env(safe-area-inset-top) + 56px)); }
+/* Phones in landscape: just under the button row, clear of the stick, rudder and throttle. */
 @media (max-height: 500px) {
-  body.touch-ui .place-hud { top: auto; bottom: max(62px, calc(env(safe-area-inset-bottom) + 52px)); font-size: 11px; gap: 8px; }
+  body.touch-ui .place-hud { top: max(52px, calc(env(safe-area-inset-top) + 46px)); font-size: 11px; gap: 7px; padding: 3px 4px 3px 10px; max-width: 46vw; }
+  body.touch-ui .place-hud button { padding: 3px 8px; font-size: 11px; }
 }
 @media (max-width: 500px) and (orientation: portrait) {
   body.touch-ui .place-hud { top: 262px; }
@@ -694,3 +696,7 @@ body.touch-ui .place-hud { top: max(64px, calc(env(safe-area-inset-top) + 56px))
 .launch-note { margin: 2px 2px 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
 .launch-section h2 .optional { text-transform: none; letter-spacing: 0; font-weight: 500; opacity: 0.7; margin-left: 4px; }
 .address-form.chosen input { border-color: rgba(255,107,74,0.7); background: rgba(255,107,74,0.1); }
+
+/* Touch devices: keep Cesium's credit line small so it doesn't cover the view. */
+body.touch-ui .cesium-widget-credits { font-size: 9px; line-height: 1.25; max-width: 70vw; opacity: 0.8; }
+body.touch-ui .cesium-credit-logoContainer img { max-height: 14px; }
