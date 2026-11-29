@@ -1,0 +1,11 @@
+{
+  "appId": "com.chengjianglong.flybay",
+  "appName": "FlyBay",
+  "webDir": "dist",
+  "backgroundColor": "#05080c",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}

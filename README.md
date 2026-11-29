@@ -100,6 +100,17 @@ To try it from your Mac on the same Wi-Fi:
 npm run build && npx vite preview --host --port 4173   # then open http://<your-mac-ip>:4173 in Safari
 ```
 
+### Install as a native iPad/iPhone app
+
+`ios/` is a Capacitor wrapper that bundles the game into a real iOS app. Once installed, it runs on the device without a Mac (it still needs internet for the map tiles).
+
+```sh
+npm run ios:install   # build, sign, install and launch on the connected iPad/iPhone
+# or: npm run ios:sync && npm run ios:open, then press Run in Xcode with the device selected
+```
+
+Signing uses the Apple Development team configured in Xcode. With a free (personal) Apple ID, iOS keeps a developer-installed app for 7 days; a paid Apple Developer account gives a year and allows TestFlight.
+
 For **Add to Home Screen**, use Safari's Share menu. To deploy it, put `dist/` on any HTTPS static host; HTTPS also enables tilt steering.
 
 ## The aircraft
