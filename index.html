@@ -62,7 +62,7 @@
       <div class="throttle" aria-label="Throttle"><div class="throttle-track"></div><div class="throttle-lever"></div><span>THR</span></div>
       <div class="touch-buttons">
         <button type="button" data-action="pause" aria-label="Pause or stop flying">&#10073;&#10073;</button>
-        <button type="button" data-action="camera" aria-label="Change camera">CAM</button>
+        <button type="button" data-action="camera" class="cam-btn" aria-label="Camera view: chase, cockpit or photo orbit">CHASE</button>
         <button type="button" data-action="travel" aria-label="Travel menu">MAP</button>
         <button type="button" data-action="later" aria-label="Later in the day">+1h</button>
         <button type="button" data-action="earlier" aria-label="Earlier in the day">−1h</button>
@@ -78,12 +78,13 @@
           <div><b>Left thumb</b> anywhere on the left half: the stick appears under it.<br>Drag <b>down</b> to climb, <b>up</b> to dive, <b>sideways</b> to turn.</div>
           <div><b>Right thumb</b> on the throttle: slide up for more speed. Hold <b>&#9664; YAW &#9654;</b> to swing the nose left or right (rudder).</div>
           <div><b>Let go</b> and the plane levels itself: wings and nose.</div>
-          <div><b>&#10073;&#10073;</b> pause, or stop flying any time &middot; <b>CAM</b> cockpit / chase / photo &middot; <b>MAP</b> fly anywhere, end flight &middot; <b>&plusmn;1h</b> time of day &middot; <b>TILT</b> steer by tilting &middot; <b>SND</b> sound on/off &middot; tap the <b>map</b> to zoom</div>
+          <div><b>&#10073;&#10073;</b> pause, or stop flying any time &middot; <b>CHASE / COCKPIT / PHOTO</b> switches the camera; in photo view, drag to look around and pinch to zoom &middot; <b>MAP</b> fly anywhere, end flight &middot; <b>&plusmn;1h</b> time of day &middot; <b>TILT</b> steer by tilting &middot; <b>SND</b> sound on/off &middot; tap the <b>map</b> to zoom</div>
           <div class="touch-help-keys">Magic Keyboard works too: W/S throttle, arrows steer, A/D yaw, C cockpit, M map, T/G time, U sound, Esc pause.</div>
         </div>
         <button type="button" id="touch-help-close">Got it</button>
       </div>
     </div>
+    <div id="view-toast" class="view-toast" aria-live="polite"></div>
     <div id="rotate-hint" class="rotate-hint">Turn your phone sideways for the best view</div>
     <div id="travel" class="travel" hidden>
       <div class="travel-panel">

@@ -15,13 +15,27 @@ Play in your browser on a Mac or PC, or install the native app on iPad and iPhon
 
 <sub>The launch screen. Pick one of 23 destinations and a time of day; the live 3D preview behind the panel flies there and relights to match. Then press <b>Take off</b>.</sub>
 
+## Demo
+
+<a href="docs/media/bayflyer-demo-720p.mp4"><img src="docs/media/demo-poster.jpg" alt="BayFlyer demo video" width="720"></a>
+
+▶ **[Watch the 2-minute demo, with sound (720p MP4)](docs/media/bayflyer-demo-720p.mp4).** It covers:
+
+- the launch screen, and flying over the Golden Gate with the HUD
+- the moving control surfaces, the cockpit, and the travel menu
+- a tour of five regions, photographic water, and the golden-hour-to-night time-lapse
+- the stall horn, the pause menu, and BayFlyer on iPhone and iPad (chase, cockpit and photo views)
+
+The soundtrack is the game's own engine, wind, and stall-horn synth, replayed from the recorded flight.
+`npm run record:demo` renders the whole thing.
+
 ## Watch
 
 <a href="docs/media/bayflyer-bayarea-tour-720p.mp4">
   <img src="docs/media/teaser.gif" alt="Teaser: Golden Gate Bridge, Point Reyes, Mt. Diablo, dusk over the Bay" width="720">
 </a>
 
-▶ **[Watch the 73-second Bay Area tour (720p MP4)](docs/media/bayflyer-bayarea-tour-720p.mp4)**. It visits the Golden Gate, downtown SF (cockpit view), Napa Valley, Point Reyes, Mt. Diablo, Silicon Valley, San Jose and Half Moon Bay, then the Bay Bridge at sunset and dusk.
+▶ **[Watch the 73-second Bay Area tour (720p MP4, no sound)](docs/media/bayflyer-bayarea-tour-720p.mp4)**. It visits the Golden Gate, downtown SF (cockpit view), Napa Valley, Point Reyes, Mt. Diablo, Silicon Valley, San Jose and Half Moon Bay, then the Bay Bridge at sunset and dusk.
 The game rendered this video itself with `npm run record:bayarea` (see [Making videos](#making-videos)).
 
 ## Gallery
@@ -120,7 +134,7 @@ BayFlyer is a native app on iPad and iPhone. It has been tested on an iPad (10th
 - **◀ YAW ▶.** Hold to swing the nose with the rudder, like A/D on a keyboard.
 - **Buttons:**
   - **❚❚** pauses or stops the flight.
-  - **CAM** switches between chase, cockpit, and photo views.
+  - **CHASE / COCKPIT / PHOTO** (one button) switches the camera and shows the current view. In the photo view, drag anywhere on the open view to look around the aircraft, and pinch to zoom.
   - **MAP** opens the travel menu.
   - **±1h** changes the time of day.
   - **TILT** steers by tilting the device.
@@ -256,6 +270,7 @@ Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (glob
 ```sh
 npm run build && npx vite preview --port 4173 &   # renderers drive the stable build (the dev server reloads on edits)
 node scripts/record-bayarea-tour.mjs --preview    # quick 960x540 framing check
+npm run record:demo                               # the 2-minute demo with soundtrack -> renders/bayflyer-demo.mp4 (~30 min)
 npm run record:bayarea                            # Bay Area tour, 1920x1080 @ 30 fps, 73 s -> renders/ (~10 min)
 node scripts/lookdev.mjs <tag>                    # fixed reference stills for before/after comparisons
 node scripts/readme-shots.mjs                     # refresh the README's UI screenshots (Mac, iPhone, iPad)

@@ -14,7 +14,7 @@ import { Hud } from "./ui/hud";
 import { Minimap } from "./ui/minimap";
 import { TouchControls } from "./ui/touch";
 import { qualityProfile } from "./platform";
-import { FlightAudio } from "./audio/flightAudio";
+import { FlightAudio, FlightSynth } from "./audio/flightAudio";
 import { type SavedFlight, clearFlight, loadFlight, saveFlight } from "./session";
 import { TravelMenu } from "./ui/travel";
 import { StartScreen } from "./ui/startScreen";
@@ -210,20 +210,71 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
     minimap.resetTrail();
   };
 
-  controls.on("KeyC", () => {
-    camera.mode = camera.mode === "cockpit" ? "chase" : "cockpit";
-    plane.cockpitView = camera.mode === "cockpit";
-  });
+  // Camera views: chase, cockpit and photo orbit. The CAM button shows the current view, and a
+  // short banner announces each change.
+  const VIEW_LABEL = { chase: "CHASE", cockpit: "COCKPIT", orbit: "PHOTO" } as const;
+  const VIEW_TOAST = {
+    chase: "Chase camera",
+    cockpit: "Cockpit view",
+    orbit: quality.touch ? "Photo orbit · drag to look around, pinch to zoom" : "Photo orbit",
+  } as const;
+  let toastTimer: number | undefined;
+  const setView = (mode: "chase" | "cockpit" | "orbit") => {
+    camera.mode = mode;
+    plane.cockpitView = mode === "cockpit";
+    if (mode === "orbit") camera.orbit.autoRotate = true;
+    camera.reset();
+    const btn = document.querySelector<HTMLButtonElement>('[data-action="camera"]');
+    if (btn) btn.textContent = VIEW_LABEL[mode];
+    const toast = $("view-toast");
+    toast.textContent = VIEW_TOAST[mode];
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2200);
+  };
+  controls.on("KeyC", () => setView(camera.mode === "cockpit" ? "chase" : "cockpit"));
   const cycleCamera = () => {
     const order = ["chase", "cockpit", "orbit"] as const;
-    camera.mode = order[(order.indexOf(camera.mode) + 1) % order.length];
-    plane.cockpitView = camera.mode === "cockpit";
-    camera.reset();
+    setView(order[(order.indexOf(camera.mode) + 1) % order.length]);
   };
-  controls.on("KeyP", () => {
-    camera.mode = camera.mode === "orbit" ? "chase" : "orbit";
-    plane.cockpitView = false;
-  });
+  controls.on("KeyP", () => setView(camera.mode === "orbit" ? "chase" : "orbit"));
+
+  // Photo orbit by touch: drag on the open view to look around the aircraft, pinch to zoom.
+  {
+    const pts = new Map<number, { x: number; y: number }>();
+    let pinch = 0;
+    const canvas = scene.canvas;
+    canvas.addEventListener("pointerdown", (e) => {
+      if (camera.mode !== "orbit" || e.pointerType === "mouse") return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      camera.orbit.autoRotate = false;
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        pinch = Math.hypot(a.x - b.x, a.y - b.y);
+      }
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      const prev = pts.get(e.pointerId);
+      if (!prev || camera.mode !== "orbit") return;
+      const cur = { x: e.clientX, y: e.clientY };
+      pts.set(e.pointerId, cur);
+      if (pts.size === 1) {
+        camera.orbit.yaw = (camera.orbit.yaw - (cur.x - prev.x) * 0.35 + 360) % 360;
+        camera.orbit.pitch = Math.max(-15, Math.min(80, camera.orbit.pitch + (cur.y - prev.y) * 0.25));
+      } else if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch > 0) camera.orbit.distance = Math.max(7, Math.min(70, camera.orbit.distance * (pinch / d)));
+        pinch = d;
+      }
+    });
+    const up = (e: PointerEvent) => {
+      pts.delete(e.pointerId);
+      if (pts.size < 2) pinch = 0;
+    };
+    canvas.addEventListener("pointerup", up);
+    canvas.addEventListener("pointercancel", up);
+  }
   if (params.get("camera") === "orbit") camera.mode = "orbit";
   controls.on("KeyT", () => (timeOfDay.hours += 0.5));
   controls.on("KeyG", () => (timeOfDay.hours -= 0.5));
@@ -476,6 +527,28 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
       aircraft: plane,
       teleport,
       spawnPoints: SPAWN_POINTS,
+      /** Recording: show the in-flight UI (HUD, minimap, Pause, touch controls) in captured frames. */
+      showUi(on = true) {
+        if (!on) return;
+        hud.show();
+        minimap.show();
+        minimapInVideo = true;
+        $("pause-button").hidden = false;
+        touch?.show();
+      },
+      /** Per-frame aircraft state, for rendering a matching soundtrack offline. */
+      telemetry() {
+        return {
+          rpm: plane.engineRpm,
+          throttle: state.throttle,
+          speed: crashedAt === undefined ? state.speed : 0,
+          stalling: ready && state.speed < DEFAULT_PARAMS.stallSpeed,
+          crashed: crashedAt !== undefined,
+          cockpit: camera.mode === "cockpit",
+          paused: pauseOpen,
+          ready,
+        };
+      },
       /** Recording: show the minimap in the captured frames. */
       showMinimap(on: boolean) {
         minimapInVideo = on;
@@ -502,6 +575,8 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
         camera.mode = mode;
         plane.cockpitView = mode === "cockpit";
         camera.reset();
+        const btn = document.querySelector<HTMLButtonElement>('[data-action="camera"]');
+        if (btn) btn.textContent = ({ chase: "CHASE", cockpit: "COCKPIT", orbit: "PHOTO" } as const)[mode];
       },
       caption(title: string, subtitle = "", opacity = 1) {
         $("caption-title").textContent = title;
@@ -590,8 +665,8 @@ function setupStartScreen() {
     void start(saved.spawn, token, saved);
     return;
   }
-  // Scripted runs (tests, video recording) skip the launch screen.
-  if (params.has("autostart") || params.has("record")) {
+  // Scripted runs (tests, video recording) skip the launch screen, unless a recording asks for it.
+  if (params.has("autostart") || (params.has("record") && !params.has("launch"))) {
     void start(initialSpawn, token);
     return;
   }
@@ -631,5 +706,8 @@ function setupStartScreen() {
     else screen.setStatus("Streaming the Bay Area…", true);
   });
 }
+
+// Tooling (offline soundtrack rendering for videos) uses the same synth as the game.
+Object.assign(window, { BayFlyerSynth: FlightSynth });
 
 setupStartScreen();

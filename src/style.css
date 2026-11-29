@@ -209,10 +209,11 @@ body.touch-ui .minimap { pointer-events: auto; } /* tap to zoom */
 }
 .throttle span { position: absolute; top: -20px; left: 0; right: 0; text-align: center; font-size: 11px; color: rgba(255,255,255,0.7); }
 .touch-buttons {
+  /* A row along the top, between the HUD and the minimap (phones in portrait use a column). */
   position: absolute;
-  right: max(16px, env(safe-area-inset-right));
-  top: 50%; transform: translateY(-50%);
-  display: flex; flex-direction: column; gap: 8px;
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: row; gap: 8px;
 }
 .touch-buttons button {
   font: inherit; font-size: 12px; font-weight: 600;
@@ -242,8 +243,11 @@ body.touch-ui .help { display: none !important; }
   .stick { width: 120px; height: 120px; bottom: max(58px, calc(env(safe-area-inset-bottom) + 48px)); }
   .stick-knob { width: 50px; height: 50px; margin: -25px 0 0 -25px; }
   .throttle { height: 120px; width: 56px; bottom: max(58px, calc(env(safe-area-inset-bottom) + 48px)); }
-  /* Buttons in a row along the top, between the HUD and the minimap. */
-  .touch-buttons { top: max(10px, env(safe-area-inset-top)); left: 50%; right: auto; transform: translateX(-50%); flex-direction: row; }
+  /* Buttons between the HUD and the minimap; they wrap to a second row if the screen is narrow. */
+  .touch-buttons {
+    top: max(10px, env(safe-area-inset-top)); transform: none; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px;
+    left: calc(max(16px, env(safe-area-inset-left)) + 142px); right: calc(max(16px, env(safe-area-inset-right)) + 130px);
+  }
   .touch-buttons button { width: 46px; height: 34px; font-size: 11px; }
   .caption { left: 24px; bottom: 40px; }
 }
@@ -257,7 +261,8 @@ body.touch-ui .help { display: none !important; }
   .hud { padding: 6px 10px; min-width: 0; }
   .readout b { font-size: 15px; }
   .minimap { width: 110px; height: 130px; }
-  .touch-buttons { top: 170px; transform: none; }
+  /* A wrapping strip under the HUD and minimap, clear of the throttle. */
+  .touch-buttons { top: 158px; left: 10px; right: 10px; transform: none; flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .stick, .throttle { bottom: max(96px, calc(env(safe-area-inset-bottom) + 84px)); }
 }
 body:not(.touch-ui) .rotate-hint { display: none !important; }
@@ -540,3 +545,16 @@ body.resuming .start .launch { display: none; }
 .credits a:hover, .pause-about a:hover { border-bottom-color: var(--accent); }
 .credits .version { font-size: 11px; opacity: 0.75; }
 .pause-card .pause-about { margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+
+/* Camera view button and change banner */
+.touch-buttons button.cam-btn { width: 78px; font-size: 11px; letter-spacing: 0.04em; }
+@media (max-height: 500px) { .touch-buttons button.cam-btn { width: 64px; font-size: 10px; } }
+.view-toast {
+  position: absolute; left: 50%; top: 22%; transform: translate(-50%, -6px);
+  padding: 9px 18px; border-radius: 999px; font-size: 15px; font-weight: 600; white-space: nowrap;
+  background: var(--glass-strong); border: 1px solid var(--hairline); color: var(--text);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; z-index: 3;
+}
+.view-toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (max-height: 500px) { .view-toast { top: 26%; font-size: 13px; } }

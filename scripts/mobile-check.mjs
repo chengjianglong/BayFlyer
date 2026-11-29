@@ -126,12 +126,31 @@ for (const name of DEVICES) {
 
   // Buttons: camera cycles, MAP opens the travel menu.
   await page.tap('[data-action="camera"]');
-  check((await page.evaluate(() => window.bayflyer.camera.mode)) === "cockpit", "CAM switches to the cockpit view");
+  check((await page.evaluate(() => window.bayflyer.camera.mode)) === "cockpit" && (await page.textContent('[data-action="camera"]')) === "COCKPIT", "camera button switches to the cockpit view (labelled COCKPIT)");
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `test-output/mobile/${tag}-3-cockpit.png` });
   const throttle = await page.evaluate(() => window.bayflyer.state.throttle);
   check(throttle > 0.85, `throttle lever drives the throttle (${Math.round(throttle * 100)}%)`);
+  // Photo orbit: drag on the open view to look around, pinch to zoom.
   await page.tap('[data-action="camera"]');
+  const orbit0 = await page.evaluate(() => ({ mode: window.bayflyer.camera.mode, label: document.querySelector('[data-action="camera"]').textContent, ...window.bayflyer.camera.orbit }));
+  await page.evaluate(() => {
+    // Synthetic touches have pointer ids the browser doesn't know, so Cesium's own pointer capture
+    // throws; real touches don't. Tolerate it for these test gestures only.
+    const orig = Element.prototype.setPointerCapture;
+    Element.prototype.setPointerCapture = function (id) { try { orig.call(this, id); } catch {} };
+    const c = window.bayflyer.viewer.scene.canvas;
+    const r = c.getBoundingClientRect();
+    const x = r.left + r.width * 0.7, y = r.top + r.height * 0.45;
+    const ev = (type, id, px, py) => c.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: px, clientY: py, bubbles: true, pointerType: "touch" }));
+    ev("pointerdown", 31, x, y); ev("pointermove", 31, x - 120, y + 40); ev("pointerup", 31, x - 120, y + 40);
+    ev("pointerdown", 32, x - 60, y); ev("pointerdown", 33, x + 60, y);
+    ev("pointermove", 33, x + 160, y); ev("pointerup", 32, x - 60, y); ev("pointerup", 33, x + 160, y);
+  });
+  const orbit1 = await page.evaluate(() => ({ ...window.bayflyer.camera.orbit }));
+  check(orbit0.mode === "orbit" && orbit0.label === "PHOTO" && orbit1.yaw !== orbit0.yaw && orbit1.distance < orbit0.distance && !orbit1.autoRotate,
+    `photo orbit: drag rotates (${orbit0.yaw.toFixed(0)}° -> ${orbit1.yaw.toFixed(0)}°), pinch zooms (${orbit0.distance.toFixed(0)} -> ${orbit1.distance.toFixed(1)} m)`);
+  await page.screenshot({ path: `test-output/mobile/${tag}-3b-photo.png` });
   await page.tap('[data-action="camera"]');
   await page.tap('[data-action="travel"]');
   check(await page.evaluate(() => !document.getElementById("travel").hidden), "MAP opens the travel menu");
