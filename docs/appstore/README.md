@@ -4,6 +4,7 @@ BayFlyer is published as a free iPhone and iPad app, with no ads, no in-app purc
 
 | File | What it is |
 |---|---|
+| `iphone-6.3/*.png` | iPhone screenshots, 6.3" display (2622 × 1206): the size App Store Connect requires. It scales them for the other iPhones. |
 | `iphone-6.9/*.png` | iPhone screenshots, 6.9" display (2868 × 1320). App Store Connect scales these down for the smaller iPhones. |
 | `ipad-13/*.png` | iPad screenshots, 13" display (2752 × 2064) |
 | `privacy.html` | The privacy policy. Upload it to `https://www.chengjianglong.com/bayflyer/privacy` (or anywhere public). |

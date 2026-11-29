@@ -1,5 +1,5 @@
 // App Store screenshots, at Apple's required sizes, with the touch interface:
-//   iPhone 6.9" (2868 x 1320, landscape) and iPad 13" (2752 x 2064, landscape).
+//   iPhone 6.3" (2622 x 1206, required), iPhone 6.9" (2868 x 1320) and iPad 13" (2752 x 2064), landscape.
 // Scenes: launch screen, Golden Gate flight, circling an address, marine layer, ring challenge.
 // Output: docs/appstore/iphone-6.9/*.png and docs/appstore/ipad-13/*.png
 // Usage: (stable build on :4173) node scripts/appstore-shots.mjs [url]
@@ -10,10 +10,15 @@ import { mkdirSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 const base = process.argv[2] ?? "http://localhost:4173/";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const DEVICES = [
+const ALL = [
+  // Required by App Store Connect: iPhone with Dynamic Island, medium display (6.1"/6.3"): 2622 x 1206.
+  { dir: "docs/appstore/iphone-6.3", viewport: { width: 874, height: 402 }, scale: 3 },
+  // Optional larger iPhone (6.9"): 2868 x 1320.
   { dir: "docs/appstore/iphone-6.9", viewport: { width: 956, height: 440 }, scale: 3 },
   { dir: "docs/appstore/ipad-13", viewport: { width: 1376, height: 1032 }, scale: 2 },
 ];
+// ONLY=iphone-6.3 renders just that set.
+const DEVICES = process.env.ONLY ? ALL.filter((d) => d.dir.endsWith(process.env.ONLY)) : ALL;
 const browser = await webkit.launch();
 for (const d of DEVICES) {
   mkdirSync(d.dir, { recursive: true });
