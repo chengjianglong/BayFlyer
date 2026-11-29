@@ -43,7 +43,6 @@
           <button type="button" id="pause-travel">Fly somewhere else&hellip;</button>
           <button type="button" id="pause-sound">Sound: on</button>
           <button type="button" id="pause-weather">Weather: Clear</button>
-          <button type="button" class="support-btn" data-support hidden>&#9829; Support BayFlyer</button>
           <button type="button" id="pause-end" class="danger">End flight</button>
           <p class="pause-about">BayFlyer v<span class="app-version">1.0.0</span> &middot; by <a href="https://www.chengjianglong.com/" target="_blank" rel="noopener">Chengjiang Long</a></p>
         </div>
@@ -89,16 +88,6 @@
       </div>
     </div>
     <div id="view-toast" class="view-toast" aria-live="polite"></div>
-    <div id="support" class="support" role="dialog" aria-modal="true" aria-labelledby="support-title" hidden>
-      <div class="support-card">
-        <h2 id="support-title">Support BayFlyer</h2>
-        <p class="support-intro">BayFlyer is free, with no ads and no tracking. If you enjoy flying over the Bay, a one-time tip helps keep it flying and pays for new features. Tips are optional and don't unlock anything.</p>
-        <p id="support-thanks" class="support-thanks" hidden></p>
-        <p id="support-status" class="support-status" role="status" hidden></p>
-        <div id="support-tips" class="support-tips"></div>
-        <button type="button" id="support-close" class="support-close">Close</button>
-        <p class="support-credits">Map: Google Photorealistic 3D Tiles via Cesium ion &middot; Live aircraft: adsb.lol (ODbL) &middot; Address search: Cesium ion and &copy; OpenStreetMap contributors (ODbL) &middot; Coastline: Natural Earth &middot; Developed by Chengjiang Long</p>
-      </div>
     </div>
     <div id="course-hud" class="course-hud" hidden>
       <span id="course-name"></span><span id="course-progress"></span><b id="course-time">0:00.0</b>
@@ -237,11 +226,11 @@
           <button id="settings-apply" type="button">Apply and reload</button>
         </details>
 
-        <button type="button" class="support-link" data-support hidden>&#9829; Support BayFlyer</button>
         <footer class="credits">
           <div>Developed by <a href="https://www.chengjianglong.com/" target="_blank" rel="noopener">Chengjiang Long</a></div>
           <div><a href="mailto:chengjiang.long@gmail.com">chengjiang.long@gmail.com</a> &middot; <a href="https://www.chengjianglong.com/" target="_blank" rel="noopener">chengjianglong.com</a></div>
-          <div class="version">BayFlyer v1.0</div>
+          <div class="data-credits">Map: Google via Cesium ion &middot; Live aircraft: adsb.lol (ODbL) &middot; Search: Cesium ion and &copy; OpenStreetMap contributors &middot; Coastline: Natural Earth</div>
+          <div class="version">BayFlyer v<span class="app-version">1.0.0</span></div>
         </footer>
       </aside>
       <div class="preview-caption" aria-hidden="true">

@@ -40,7 +40,6 @@ import { type SavedFlight, clearFlight, loadFlight, saveFlight } from "./session
 import { TravelMenu } from "./ui/travel";
 import { Capacitor } from "@capacitor/core";
 import { checkForUpdate } from "./update";
-import { SupportDialog } from "./ui/support";
 import { StartScreen } from "./ui/startScreen";
 import { lightingPresets } from "./env/timeOfDay";
 import { BAY_BOUNDS, SPAWN_POINTS, type SpawnPoint, ellipsoidToMsl, mslToEllipsoid } from "./geo";
@@ -590,8 +589,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight, op
   });
   // Esc: close the travel menu, close the pause menu, or pause.
   controls.on("Escape", () => {
-    if (support.isOpen) support.close();
-    else if (travel.open) travel.setOpen(false);
+    if (travel.open) travel.setOpen(false);
     else setPaused(!pauseOpen);
   });
   controls.on("KeyZ", () => minimap.toggleZoom());
@@ -1130,8 +1128,6 @@ function setupStartScreen() {
 }
 
 for (const el of document.querySelectorAll(".app-version")) el.textContent = __APP_VERSION__;
-/** "Support BayFlyer" tips (installed iPhone/iPad app): from the launch screen and the pause menu. */
-const support = new SupportDialog();
 
 // Tooling (offline soundtrack rendering for videos) uses the same synth as the game.
 Object.assign(window, { BayFlyerSynth: FlightSynth });
