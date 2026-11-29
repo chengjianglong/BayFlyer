@@ -333,6 +333,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
       const t = touch.read();
       input.pitch += t.pitch;
       input.roll += t.roll;
+      input.yaw += touch.yaw;
       // Hands off the stick: level the nose as well as the wings (the keyboard's quick taps do this
       // naturally; a thumb tends to leave the nose up or down).
       if (!touch.steering && Math.abs(input.pitch) < 0.05) {

@@ -56,6 +56,22 @@ describe("arcade flight model", () => {
     expect(pitchDeg(s, SKY)).toBeLessThan(0);
   });
 
+  it("yaws the nose right with right rudder, with a little secondary roll", () => {
+    const s = level();
+    simulate(s, { ...NO_INPUT, yaw: 1 }, 1.5);
+    // Forward started due north (+y); right rudder swings it toward east (+x).
+    const heading = (Math.atan2(s.forward[0], s.forward[1]) * 180) / Math.PI;
+    expect(heading).toBeGreaterThan(30);
+    expect(bankDeg(s, SKY)).toBeGreaterThan(2);
+    expect(bankDeg(s, SKY)).toBeLessThan(35);
+  });
+
+  it("yaws left with left rudder", () => {
+    const s = level();
+    simulate(s, { ...NO_INPUT, yaw: -1 }, 1.0);
+    expect(s.forward[0]).toBeLessThan(-0.3);
+  });
+
   it("keeps forward and up orthonormal through aggressive manoeuvres", () => {
     const s = level();
     simulate(s, { throttle: 1, pitch: 1, roll: 0.7, yaw: -0.5 }, 20);

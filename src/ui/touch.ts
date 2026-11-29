@@ -23,6 +23,8 @@ export class TouchControls {
   tilt = false;
   private tiltNeutral: { beta: number; gamma: number } | null = null;
   private tiltInput = { pitch: 0, roll: 0 };
+  /** Rudder buttons held (pointerId -> direction). */
+  private rudder = new Map<number, number>();
 
   constructor(
     private readonly root: HTMLElement,
@@ -87,6 +89,24 @@ export class TouchControls {
     throttle.addEventListener("pointermove", (e) => e.pointerId === this.throttlePointer && throttleMove(e));
     throttle.addEventListener("pointerup", () => (this.throttlePointer = null));
     this.lever = lever;
+
+    // Rudder: hold a button to yaw; several fingers or a slide between buttons behave sensibly.
+    for (const btn of root.querySelectorAll<HTMLButtonElement>(".rudder-btn")) {
+      const dir = Number(btn.dataset.yaw);
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        capture(btn, e.pointerId);
+        this.rudder.set(e.pointerId, dir);
+        btn.classList.add("held");
+      });
+      const release = (e: PointerEvent) => {
+        this.rudder.delete(e.pointerId);
+        btn.classList.remove("held");
+      };
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointercancel", release);
+      btn.addEventListener("lostpointercapture", release);
+    }
 
     for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-action]")) {
       btn.addEventListener("click", (e) => {
@@ -187,6 +207,13 @@ export class TouchControls {
       roll: clamp((rollRaw - this.tiltNeutral.gamma) / 30),
       pitch: clamp((pitchRaw - this.tiltNeutral.beta) / 25),
     };
+  }
+
+  /** Rudder: -1 (left) .. +1 (right). */
+  get yaw(): number {
+    let y = 0;
+    for (const d of this.rudder.values()) y += d;
+    return Math.max(-1, Math.min(1, y));
   }
 
   /** Stick (or tilt) deflection for this frame: + pitch = nose up, + roll = right wing down. */

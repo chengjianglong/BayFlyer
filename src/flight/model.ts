@@ -12,6 +12,8 @@ export interface FlightParams {
   pitchRateDeg: number;
   rollRateDeg: number;
   yawRateDeg: number;
+  /** Secondary roll from rudder (deg/s per unit yaw): yawing right drops the right wing a little. */
+  yawRollCouplingDeg: number;
   autoLevelRate: number; // 1/s, wings return to level with no roll input
 }
 
@@ -25,7 +27,8 @@ export const DEFAULT_PARAMS: FlightParams = {
   throttleRate: 0.5,
   pitchRateDeg: 55,
   rollRateDeg: 110,
-  yawRateDeg: 20,
+  yawRateDeg: 35,
+  yawRollCouplingDeg: 12,
   autoLevelRate: 0.8,
 };
 
@@ -85,11 +88,14 @@ export function step(p: FlightParams, s: FlightState, input: FlightInput, sky: V
   // Control authority grows with airspeed.
   const authority = clamp(s.speed / p.fullAuthoritySpeed, 0.15, 1);
   let pitchRate = inp.pitch * p.pitchRateDeg * authority;
-  let rollRate = inp.roll * p.rollRateDeg * authority;
+  let rollRate = inp.roll * p.rollRateDeg * authority + inp.yaw * p.yawRollCouplingDeg * authority;
   const yawRate = inp.yaw * p.yawRateDeg * authority;
 
   const bank = bankDeg(s, sky);
-  if (Math.abs(inp.roll) < 0.05) rollRate -= bank * p.autoLevelRate;
+  // Wings level themselves with no roll input (but not while the rudder is held, or the
+  // rudder's secondary roll would just be cancelled out).
+  if (Math.abs(inp.roll) < 0.05 && Math.abs(inp.yaw) < 0.05) rollRate -= bank * p.autoLevelRate;
+  else if (Math.abs(inp.roll) < 0.05) rollRate -= bank * p.autoLevelRate * 0.25;
 
   // Stall: drop the nose toward ~60 degrees down, scaled by how slow we are.
   const stallDeficit = clamp((p.stallSpeed - s.speed) / p.stallSpeed, 0, 1);

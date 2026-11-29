@@ -86,6 +86,7 @@ FlyBay runs in Safari on iPhone and iPad, with touch controls. You can also add 
 
 - **Stick (left):** drag to fly. Pull down for nose up, and drag sideways to roll. It has a dead zone and an expo curve for fine control.
 - **Throttle (right):** a lever that works like a real one.
+- **◀ YAW ▶ (next to the throttle):** hold to swing the nose left or right with the rudder, like A/D on a keyboard.
 - **Buttons:**
   - **CAM** cycles through chase, cockpit, and photo orbit.
   - **MAP** opens the travel menu, which also has **End flight**.

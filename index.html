@@ -50,6 +50,11 @@
     <div id="touch-controls" class="touch-controls" hidden>
       <div class="stick-zone" aria-label="Flight stick: put your left thumb anywhere here and drag"></div>
       <div class="stick"><div class="stick-knob"></div></div>
+      <div class="rudder">
+        <button type="button" class="rudder-btn" data-yaw="-1" aria-label="Yaw left (rudder)">&#9664;</button>
+        <span>YAW</span>
+        <button type="button" class="rudder-btn" data-yaw="1" aria-label="Yaw right (rudder)">&#9654;</button>
+      </div>
       <div class="throttle" aria-label="Throttle"><div class="throttle-track"></div><div class="throttle-lever"></div><span>THR</span></div>
       <div class="touch-buttons">
         <button type="button" data-action="pause" aria-label="Pause or stop flying">&#10073;&#10073;</button>
@@ -66,10 +71,10 @@
         <h2>How to fly</h2>
         <div class="touch-help-grid">
           <div><b>Left thumb</b> anywhere on the left half: the stick appears under it.<br>Drag <b>down</b> to climb, <b>up</b> to dive, <b>sideways</b> to turn.</div>
-          <div><b>Right thumb</b> on the throttle: slide up for more speed.</div>
+          <div><b>Right thumb</b> on the throttle: slide up for more speed. Hold <b>&#9664; YAW &#9654;</b> to swing the nose left or right (rudder).</div>
           <div><b>Let go</b> and the plane levels itself: wings and nose.</div>
           <div><b>&#10073;&#10073;</b> pause, or stop flying any time &middot; <b>CAM</b> cockpit / chase / photo &middot; <b>MAP</b> fly anywhere, end flight &middot; <b>&plusmn;1h</b> time of day &middot; <b>TILT</b> steer by tilting &middot; tap the <b>map</b> to zoom</div>
-          <div class="touch-help-keys">Magic Keyboard works too: W/S throttle, arrows steer, C cockpit, M map, T/G time, Esc pause.</div>
+          <div class="touch-help-keys">Magic Keyboard works too: W/S throttle, arrows steer, A/D yaw, C cockpit, M map, T/G time, Esc pause.</div>
         </div>
         <button type="button" id="touch-help-close">Got it</button>
       </div>

@@ -300,7 +300,7 @@ body:not(.touch-ui) .rotate-hint { display: none !important; }
 .stick { pointer-events: none !important; transition: left 0.12s, top 0.12s, opacity 0.2s; opacity: 0.75; }
 .stick.active { transition: none; opacity: 1; }
 /* Bigger throttle hit area than it looks. */
-.throttle::before { content: ""; position: absolute; inset: -28px -24px -20px -40px; }
+.throttle::before { content: ""; position: absolute; inset: -28px -24px -20px -10px; }
 
 .touch-help {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -355,3 +355,28 @@ body.touch-ui .pause-button { display: none; } /* touch layouts have it in the b
 .pause-card button.primary { background: #2f7d5b; border-color: #2f7d5b; color: #fff; }
 .pause-card button.danger { background: transparent; border-color: rgba(255,107,74,0.7); color: #ff8a6e; }
 .pause-card button.danger:hover { background: var(--accent); color: #fff; }
+
+/* Rudder (yaw) buttons, next to the throttle for the right thumb. */
+.rudder {
+  position: absolute;
+  right: max(118px, calc(env(safe-area-inset-right) + 102px));
+  bottom: max(36px, calc(env(safe-area-inset-bottom) + 24px));
+  display: flex; align-items: center; gap: 6px;
+  z-index: 2; /* above the throttle's enlarged touch area */
+}
+.rudder span { font-size: 10px; color: rgba(255,255,255,0.7); letter-spacing: 0.05em; }
+.rudder-btn {
+  width: 62px; height: 62px; border-radius: 14px; font-size: 22px;
+  border: 2px solid rgba(255,255,255,0.28); background: rgba(8,14,22,0.55); color: var(--text);
+  touch-action: none;
+}
+.rudder-btn.held { background: var(--accent); border-color: var(--accent); }
+@media (max-height: 500px) {
+  .rudder { right: max(96px, calc(env(safe-area-inset-right) + 86px)); bottom: max(58px, calc(env(safe-area-inset-bottom) + 48px)); }
+  .rudder-btn { width: 48px; height: 48px; font-size: 18px; }
+}
+@media (max-width: 500px) and (orientation: portrait) {
+  .rudder { bottom: max(96px, calc(env(safe-area-inset-bottom) + 84px)); right: 96px; }
+  .rudder span { display: none; }
+  .rudder-btn { width: 46px; height: 46px; }
+}
