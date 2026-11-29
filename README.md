@@ -387,6 +387,7 @@ With the stable build served on :4173:
 npm run smoke                    # headless Chrome: loads the Bay, flies, sunset/night/cockpit screenshots
 npm run check:crash              # dives into the Bay, verifies crash + recovery
 node scripts/soak.mjs            # continuous flight: reload resume, crash recovery, Esc pause, region jumps, End flight
+node scripts/no-oit-check.mjs    # renders every weather preset without order-independent translucency (as on iPad 10th gen)
 node scripts/mac-check.mjs       # the Mac app (APP=desktop/release/mac-universal/BayFlyer.app for the packaged one)
 node scripts/launch-check.mjs    # launch screen on Mac, iPad and iPhone: live preview, destination, take off
 node scripts/mobile-check.mjs    # WebKit (Safari engine) as iPhone and iPad: touch stick, throttle, yaw, buttons, pause

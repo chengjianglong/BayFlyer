@@ -191,6 +191,7 @@ export class Weather {
     const n = this.preset.clouds;
     if (!n) return;
     const clouds = new Cesium.CloudCollection({ noiseDetail: 16.0 });
+    const points: Cesium.Cartesian3[] = [];
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < n; i++) {
@@ -198,14 +199,17 @@ export class Weather {
       const lat = 37.2 + rnd() * 1.25;
       const h = this.preset.cloudBase + rnd() * 600;
       const w = 900 + rnd() * 1600;
+      const position = Cesium.Cartesian3.fromDegrees(lon, lat, h);
+      points.push(position);
       clouds.add({
-        position: Cesium.Cartesian3.fromDegrees(lon, lat, h),
+        position,
         scale: new Cesium.Cartesian2(w, w * (0.35 + rnd() * 0.25)),
         maximumSize: new Cesium.Cartesian3(30, 20 + rnd() * 10, 18),
         slice: 0.3 + rnd() * 0.3,
         brightness: this.preset.overcast > 0.5 ? 0.75 + rnd() * 0.1 : 1.0,
       });
     }
+    withBoundingVolume(clouds, Cesium.BoundingSphere.fromPoints(points), 2600);
     this.clouds = this.scene.primitives.add(clouds);
   }
 
@@ -235,4 +239,20 @@ export class Weather {
     const c = lit.map((x, i) => nightCol[i] + (x - nightCol[i]) * day);
     u.fogColor = new Cesium.Color(c[0], c[1], c[2], 1);
   }
+}
+
+/**
+ * Cesium's CloudCollection issues its translucent draw commands without a bounding volume. That is
+ * harmless where order-independent translucency is supported (desktop, recent iPhones), but on GPUs
+ * without it (e.g. iPad 10th generation) Cesium sorts translucent commands by distance and throws
+ * on every frame, so nothing renders. Give the commands a sphere that encloses every cloud.
+ */
+function withBoundingVolume(clouds: Cesium.CloudCollection, sphere: Cesium.BoundingSphere, cloudRadius: number) {
+  const bounds = new Cesium.BoundingSphere(sphere.center, sphere.radius + cloudRadius);
+  const c = clouds as unknown as { update(frameState: unknown): void; _colorCommands?: { boundingVolume?: Cesium.BoundingSphere }[] };
+  const update = c.update.bind(c);
+  c.update = (frameState: unknown) => {
+    update(frameState);
+    for (const cmd of c._colorCommands ?? []) cmd.boundingVolume ??= bounds;
+  };
 }

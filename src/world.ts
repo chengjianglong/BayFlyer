@@ -25,6 +25,8 @@ export async function createWorld(container: HTMLElement, ionToken: string | und
     selectionIndicator: false,
     skyAtmosphere: new Cesium.SkyAtmosphere(),
     msaaSamples: quality.msaaSamples,
+    // ?oit=0 simulates GPUs without order-independent translucency (e.g. iPad 10th gen), for testing.
+    orderIndependentTranslucency: new URLSearchParams(location.search).get("oit") !== "0",
     showRenderLoopErrors: false, // handled in main.ts: the flight resumes after a reload
   });
 
