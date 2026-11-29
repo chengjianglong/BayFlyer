@@ -1,0 +1,61 @@
+{
+  "appId": "com.chengjianglong.bayflyer.mac",
+  "productName": "BayFlyer",
+  "copyright": "© 2026 Chengjiang Long",
+  "directories": {
+    "app": "desktop/app",
+    "output": "desktop/release",
+    "buildResources": "desktop/build"
+  },
+  "electronVersion": "45.5.0",
+  "asar": true,
+  "npmRebuild": false,
+  "mac": {
+    "category": "public.app-category.games",
+    "icon": "desktop/build/icon.png",
+    "target": [
+      {
+        "target": "dmg",
+        "arch": [
+          "universal"
+        ]
+      },
+      {
+        "target": "zip",
+        "arch": [
+          "universal"
+        ]
+      }
+    ],
+    "identity": "-",
+    "hardenedRuntime": false,
+    "darkModeSupport": true,
+    "minimumSystemVersion": "12.0"
+  },
+  "dmg": {
+    "title": "BayFlyer",
+    "window": {
+      "width": 540,
+      "height": 380
+    },
+    "contents": [
+      {
+        "x": 140,
+        "y": 190,
+        "type": "file"
+      },
+      {
+        "x": 400,
+        "y": 190,
+        "type": "link",
+        "path": "/Applications"
+      }
+    ]
+  },
+  "files": [
+    "main.cjs",
+    "package.json",
+    "dist/**/*",
+    "!node_modules/**/*"
+  ]
+}

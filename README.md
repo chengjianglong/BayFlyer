@@ -3,7 +3,7 @@
 # BayFlyer
 
 **Fly above the San Francisco Bay Area.**
-Play in your browser on a Mac or PC, or install the native app on iPad and iPhone.
+Install the native app on iMac and Mac, iPad and iPhone, or play in any desktop browser.
 
 - **The real Bay Area.** Every city, bridge, vineyard, and ridge from Point Reyes to San Jose is Google Photorealistic 3D Tiles (photogrammetry), streamed live through CesiumJS.
 - **Photographic light.** Water reflects the sky, haze softens the distance, and the sun follows the real time of day.
@@ -99,6 +99,7 @@ The next gate glows orange, and an on-screen marker (an edge arrow when it's off
 - **Real aircraft, live.** Live ADS-B positions from [adsb.lol](https://adsb.lol) (open data) within about 110 km of the Bay, refreshed every 6 s and dead-reckoned in between. Aircraft within 45 km get a 3D airliner (or a smaller model for light aircraft), and they show a label with the callsign and altitude. All of them appear on the minimap as blue arrows. adsb.lol doesn't send CORS headers, so the requests are relayed:
   - The Vite dev and preview servers proxy `/adsb` (see `vite.config.ts`).
   - The iOS app fetches natively (`CapacitorHttp`).
+  - The Mac app relays it from its own main process (`desktop/main.cjs`).
   - For any other static hosting, run `node scripts/traffic-proxy.mjs` and open BayFlyer with `?traffic=http://<host>:8787`.
   - You can turn live traffic off in Settings.
 - **Ships.** Commuter ferries run between the Ferry Building and Sausalito, Oakland and Larkspur. Container ships pass through the Golden Gate to the Port of Oakland, and sailboats are out off Sausalito and around Alcatraz. Each one has a wake and moves with the swell (`src/game/ships.ts`; models from `scripts/aircraft/vessels.mjs`). Ships can also be turned off in Settings.
@@ -152,6 +153,26 @@ The minimap in the top right helps you find your way across the ~150 km play are
 </table>
 
 Each start altitude is checked against the real 3D terrain ahead: `node scripts/check-destinations.mjs` requires at least 150 m of clearance for 4 km.
+
+## Play on iMac & Mac
+
+BayFlyer is also a native macOS app. It is one universal build for Apple Silicon and Intel iMacs, MacBooks, Mac minis and Mac Studios, running macOS 12 or later. It has the same keyboard and mouse controls and the same full desktop graphics as the browser version, in its own window or full screen (**⌃⌘F**), with a native menu (About, View, Help).
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/mac-launch.jpg" alt="BayFlyer Mac app, launch screen"><br><sub><b>Mac app, launch screen.</b></sub></td>
+    <td width="50%"><img src="docs/media/mac-flying.jpg" alt="BayFlyer Mac app, flying over the Golden Gate"><br><sub><b>Mac app, in flight.</b> Live aircraft on the minimap.</sub></td>
+  </tr>
+</table>
+
+```sh
+npm run mac:package   # -> desktop/release/BayFlyer-<version>-universal.dmg (and a .zip of BayFlyer.app)
+npm run mac:dev       # run the app straight from the repo (no packaging)
+```
+
+Open the `.dmg` and drag **BayFlyer** to **Applications**. The build has an ad-hoc signature, not a Developer ID, so the first time on another Mac, Control-click the app, choose **Open**, then **Open** again (or run `xattr -dr com.apple.quarantine /Applications/BayFlyer.app`).
+
+`desktop/` is a small Electron shell. It serves the web build from a private `app://` origin, so Cesium's workers and saved settings behave as they do on the web. It relays live air traffic itself and opens links in your default browser.
 
 ## Play on iPhone & iPad
 
@@ -309,6 +330,7 @@ Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (glob
 | `src/data/bayLand.json` | Bay Area coastline for the minimap (Natural Earth, built by `scripts/build-shoreline.mjs`) |
 | `scripts/aircraft/` | Aircraft generator: geometry, procedural textures, baked ambient occlusion, glTF output; also the ring, ships and airliner (`ring.mjs`, `vessels.mjs`) |
 | `ios/` | Native iPad/iPhone app (Capacitor) |
+| `desktop/` | Native macOS app (Electron shell, packaging config, Mac icon); built by `scripts/desktop-package.mjs` |
 | `docs/brand/` | App icon and key art |
 | `unreal/` | Archived Unreal Engine 5 prototype (not used) |
 
@@ -340,6 +362,7 @@ With the stable build served on :4173:
 npm run smoke                    # headless Chrome: loads the Bay, flies, sunset/night/cockpit screenshots
 npm run check:crash              # dives into the Bay, verifies crash + recovery
 node scripts/soak.mjs            # continuous flight: reload resume, crash recovery, Esc pause, region jumps, End flight
+node scripts/mac-check.mjs       # the Mac app (APP=desktop/release/mac-universal/BayFlyer.app for the packaged one)
 node scripts/launch-check.mjs    # launch screen on Mac, iPad and iPhone: live preview, destination, take off
 node scripts/mobile-check.mjs    # WebKit (Safari engine) as iPhone and iPad: touch stick, throttle, yaw, buttons, pause
 node scripts/audio-check.mjs     # live audio in Chrome and WebKit/iPad: throttle, wind, cockpit, pause, mute
@@ -359,11 +382,12 @@ HIDE_HUD=1 node scripts/aircraft-views.mjs 15.75   # aircraft beauty shots from 
 - [x] Procedural sound: engine, wind, stall horn, crash, cockpit muffling
 - [x] Continuous flight: auto-resume after reloads, pause, explicit End flight
 - [x] iPhone & iPad: native app, touch controls with rudder, tilt steering, per-device quality
+- [x] iMac & Mac: native universal app (Apple Silicon + Intel), .dmg installer
 - [x] Launch screen with a live 3D preview; autopilot-driven cinematic video renderer
 - [x] Weather presets and the Golden Gate marine-layer fog
 - [x] Live air traffic (adsb.lol, via a small CORS proxy)
 - [x] Ships and animated water; ring courses with timed challenges; minimap; settings
-- [ ] App Store / TestFlight release
+- [ ] App Store / TestFlight release; Developer ID signing and notarization for the Mac app
 
 ## Developer
 

@@ -16,3 +16,7 @@ renders/
 
 # iOS build output
 build/
+
+# macOS desktop build output
+desktop/app/
+desktop/release/

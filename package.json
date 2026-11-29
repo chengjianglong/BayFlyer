@@ -19,7 +19,9 @@
     "ios:open": "npx cap open ios",
     "ios:install": "node scripts/ios-install.mjs",
     "icons": "node scripts/make-icons.mjs",
-    "record:demo": "node scripts/record-demo.mjs"
+    "record:demo": "node scripts/record-demo.mjs",
+    "mac:dev": "npm run build && electron .",
+    "mac:package": "npm run build && node scripts/desktop-package.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.3",
@@ -30,6 +32,8 @@
     "@capacitor/cli": "^8.6.3",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "playwright": "^1.65.1",
     "pngjs": "^7.0.0",
     "puppeteer-core": "^24.43.1",
@@ -43,5 +47,6 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/chengjianglong/BayFlyer.git"
-  }
+  },
+  "main": "desktop/main.cjs"
 }
