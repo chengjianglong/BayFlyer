@@ -3,7 +3,7 @@
 // Usage: dev server running, then node scripts/mobile-check.mjs [baseUrl]
 import { webkit, devices } from "playwright";
 import { mkdirSync } from "node:fs";
-const base = process.argv[2] ?? "http://localhost:5173/";
+const base = process.argv[2] ?? "http://localhost:4173/";
 mkdirSync("test-output/mobile", { recursive: true });
 
 const DEVICES = ["iPhone 15 Pro landscape", "iPhone 15 Pro", "iPad Pro 11 landscape"];

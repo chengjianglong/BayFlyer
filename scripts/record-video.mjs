@@ -24,7 +24,7 @@ const page = await browser.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-await page.goto("http://localhost:5173/?autostart&record&time=15.75");
+await page.goto("http://localhost:4173/?autostart&record&time=15.75");
 await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 120_000 });
 
 const ev = (fn, ...args) => page.evaluate(fn, ...args);

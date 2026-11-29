@@ -14,7 +14,7 @@ const page = await browser.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-await page.goto(`http://localhost:5173/?autostart&camera=orbit&spawn=${spawn}&time=${time}`);
+await page.goto(`http://localhost:4173/?autostart&camera=orbit&spawn=${spawn}&time=${time}`);
 await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 90_000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await sleep(6000);

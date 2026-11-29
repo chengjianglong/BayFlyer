@@ -25,7 +25,7 @@ const page = await browser.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-await page.goto(`http://localhost:5173/?autostart&record${process.env.QUERY ? "&" + process.env.QUERY : ""}`);
+await page.goto(`http://localhost:4173/?autostart&record${process.env.QUERY ? "&" + process.env.QUERY : ""}`);
 await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 120_000 });
 for (const v of VIEWS) {
   await page.evaluate((v) => {

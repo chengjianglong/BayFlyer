@@ -3,7 +3,7 @@
 import puppeteer from "puppeteer-core";
 import { mkdirSync } from "node:fs";
 
-const base = process.argv[2] ?? "http://localhost:5173/";
+const base = process.argv[2] ?? "http://localhost:4173/";
 const chrome = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const out = "test-output";
 mkdirSync(out, { recursive: true });

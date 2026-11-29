@@ -9,9 +9,9 @@ const browser = await puppeteer.launch({
   protocolTimeout: 600_000,
 });
 const page = await browser.newPage();
-await page.goto("http://localhost:5173/?autostart");
+await page.goto("http://localhost:4173/?autostart");
 await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 120_000 });
-const points = await page.evaluate(async () => (await import("/src/geo.ts")).SPAWN_POINTS);
+const points = await page.evaluate(async () => window.bayflyer.spawnPoints);
 let bad = 0;
 for (const p of points) {
   const profile = await page.evaluate((p) => window.bayflyer.terrainProfile(p.lon, p.lat, p.heading, 4000, 200), p);

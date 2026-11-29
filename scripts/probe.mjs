@@ -12,7 +12,7 @@ const browser = await puppeteer.launch({
 });
 const page = await browser.newPage();
 page.on("pageerror", (e) => console.log("pageerror:", e.message));
-await page.goto(`http://localhost:5173/?${query}`);
+await page.goto(`http://localhost:4173/?${query}`);
 await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 90_000 });
 await new Promise((r) => setTimeout(r, 6000));
 console.log(JSON.stringify(await page.evaluate(expr), null, 1));

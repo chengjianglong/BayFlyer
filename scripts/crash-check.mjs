@@ -10,7 +10,7 @@ const page = await browser.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-await page.goto("http://localhost:5173/?autostart&spawn=1");
+await page.goto("http://localhost:4173/?autostart&spawn=1");
 await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 90_000 });
 await new Promise((r) => setTimeout(r, 5000));
 await page.keyboard.down("ArrowUp"); // push the nose down

@@ -15,7 +15,7 @@ const page = await browser.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-await page.goto("http://localhost:5173/?autostart&time=15.5");
+await page.goto("http://localhost:4173/?autostart&time=15.5");
 await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 120_000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -25,7 +25,7 @@ await sleep(500);
 await page.screenshot({ path: "test-output/regions/travel-menu.png" });
 await page.keyboard.press("KeyM");
 
-const points = await page.evaluate(async () => (await import("/src/geo.ts")).SPAWN_POINTS);
+const points = await page.evaluate(async () => window.bayflyer.spawnPoints);
 for (const [i, p] of points.entries()) {
   if (filters.length && !filters.some((f) => p.name.toLowerCase().includes(f.toLowerCase()))) continue;
   // Use the travel menu's buttons, like a player would.

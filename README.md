@@ -3,16 +3,17 @@
 # BayFlyer
 
 **Fly above the San Francisco Bay Area.**
-In your browser, or as an app on iPad and iPhone.
-Every city, bridge, vineyard, and ridge from Point Reyes to San Jose is Google Photorealistic 3D Tiles (photogrammetry), streamed live through CesiumJS.
-The sun follows the real time of day.
-The aircraft is an original, fully detailed light plane, generated in code.
+Play in your browser on a Mac or PC, or install the native app on iPad and iPhone.
+
+- **The real Bay Area.** Every city, bridge, vineyard, and ridge from Point Reyes to San Jose is Google Photorealistic 3D Tiles (photogrammetry), streamed live through CesiumJS.
+- **Photographic light.** Water reflects the sky, haze softens the distance, and the sun follows the real time of day.
+- **An original aircraft.** A fully detailed light plane generated in code, with live engine and wind sound.
 
 ![BayFlyer: a light aircraft over the Golden Gate](docs/media/hero.jpg)
 
 <img src="docs/media/launch-screen.jpg" alt="BayFlyer launch screen: destination picker and time of day over a live 3D preview">
 
-<sub>The launch screen. Pick one of 23 destinations and a time of day; the live 3D preview behind the panel flies there and relights to match.</sub>
+<sub>The launch screen. Pick one of 23 destinations and a time of day; the live 3D preview behind the panel flies there and relights to match. Then press <b>Take off</b>.</sub>
 
 ## Watch
 
@@ -34,7 +35,7 @@ The game rendered this video itself with `npm run record:bayarea` (see [Making v
   <tr>
     <td><img src="docs/media/tour/bay-bridge-sunset.jpg" alt="Bay Bridge at sunset"><br><sub><b>Bay Bridge at sunset.</b> Real solar position for today's date.</sub></td>
     <td><img src="docs/media/tour/dusk.jpg" alt="Dusk with nav lights on"><br><sub><b>Dusk.</b> Nav lights, strobes, and the beacon as the light fades.</sub></td>
-    <td><img src="docs/media/gameplay-hud.jpg" alt="Gameplay with HUD and minimap"><br><sub><b>In game.</b> HUD, plus a minimap with your track across the Bay Area.</sub></td>
+    <td><img src="docs/media/gameplay-hud.jpg" alt="Gameplay with HUD and minimap"><br><sub><b>In game.</b> HUD, minimap, and Pause on the approach to the Bay Bridge.</sub></td>
   </tr>
 </table>
 
@@ -58,7 +59,7 @@ All sound is synthesized live with the Web Audio API, so there are no audio file
 - **Stall horn.** The pulsing two-tone warning when you get too slow.
 - **Crash.** An impact, and the engine winds down.
 - **Cockpit view.** The cabin muffles the outside and brings the engine closer.
-- **Muting.** Sound goes quiet when paused. Mute with **U**, the iPad **SND** button, or the pause menu; your choice is remembered.
+- **Muting.** Sound goes quiet when paused. Mute with **U**, the **SND** button on iPhone and iPad, or the pause menu; your choice is remembered.
 
 🔊 **[Listen to a 16-second sample](docs/media/bayflyer-audio-sample.m4a)**: idle → full throttle → fast dive → cockpit → stall horn → crash. It was rendered offline by `node scripts/audio-sample.mjs`, which also measures each phase.
 
@@ -88,51 +89,66 @@ The minimap in the top right helps you find your way across the ~150 km play are
   </tr>
 </table>
 
-<img src="docs/media/travel-menu.jpg" alt="In-flight travel menu" width="640">
+<table>
+  <tr>
+    <td width="60%"><img src="docs/media/travel-menu.jpg" alt="In-flight travel menu"><br><sub><b>Travel menu (M).</b> Jump anywhere in the Bay Area mid-flight.</sub></td>
+    <td width="40%"><img src="docs/media/pause-menu.jpg" alt="Pause menu"><br><sub><b>Pause (Esc or ❚❚).</b> Resume, travel, toggle sound, or end the flight; ending asks once.</sub></td>
+  </tr>
+</table>
 
 Each start altitude is checked against the real 3D terrain ahead: `node scripts/check-destinations.mjs` requires at least 150 m of clearance for 4 km.
 
 ## Play on iPhone & iPad
 
-BayFlyer runs in Safari on iPhone and iPad, with touch controls. You can also add it to the Home Screen, where it launches full screen like an app.
+BayFlyer is a native app on iPad and iPhone. It has been tested on an iPad (10th generation) and an iPhone 16. It also runs in Safari, where you can add it to the Home Screen.
 
 <table>
   <tr>
-    <td width="40%"><img src="docs/media/mobile/iphone-landscape.jpg" alt="BayFlyer on iPhone, landscape"><br><sub><b>iPhone.</b> Virtual stick, throttle lever, and a compact HUD and minimap.</sub></td>
-    <td width="40%"><img src="docs/media/mobile/ipad-launch.jpg" alt="BayFlyer launch screen on iPad"><br><sub><b>iPad.</b> Launch screen over Mt. Diablo.</sub></td>
-    <td width="20%"><img src="docs/media/mobile/iphone-portrait.jpg" alt="BayFlyer on iPhone, portrait"><br><sub>Portrait works too.</sub></td>
+    <td width="50%"><img src="docs/media/mobile/iphone-landscape.jpg" alt="BayFlyer flying on iPhone"><br><sub><b>iPhone, in flight.</b> Floating stick, throttle lever, YAW, and the button row.</sub></td>
+    <td width="50%"><img src="docs/media/mobile/iphone-launch.jpg" alt="BayFlyer launch screen on iPhone"><br><sub><b>iPhone, launch screen.</b> A compact panel over the live preview.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/mobile/ipad-flying.jpg" alt="BayFlyer flying on iPad"><br><sub><b>iPad, in flight.</b></sub></td>
+    <td><img src="docs/media/mobile/ipad-launch.jpg" alt="BayFlyer launch screen on iPad"><br><sub><b>iPad, launch screen.</b> Over Mt. Diablo.</sub></td>
   </tr>
 </table>
 
-- **Stick (left):** drag to fly. Pull down for nose up, and drag sideways to roll. It has a dead zone and an expo curve for fine control.
-- **Throttle (right):** a lever that works like a real one.
-- **◀ YAW ▶ (next to the throttle):** hold to swing the nose left or right with the rudder, like A/D on a keyboard.
+**Touch controls.** A "How to fly" card explains these on the first flight; tap **?** to see it again.
+
+- **Left thumb, anywhere on the left half.** The stick appears under your thumb. Drag down to climb, up to dive, and sideways to turn. When you let go, the plane levels its wings and its nose.
+- **Right thumb on the throttle.** A lever that stays where you leave it, like a real one.
+- **◀ YAW ▶.** Hold to swing the nose with the rudder, like A/D on a keyboard.
 - **Buttons:**
-  - **CAM** cycles through chase, cockpit, and photo orbit.
-  - **MAP** opens the travel menu, which also has **End flight**.
+  - **❚❚** pauses or stops the flight.
+  - **CAM** switches between chase, cockpit, and photo views.
+  - **MAP** opens the travel menu.
   - **±1h** changes the time of day.
-  - **TILT** steers by tilting the device. iOS only allows this over HTTPS.
-- **Minimap:** tap it to zoom.
-- **Graphics per device:** iPhone and iPad get lighter settings automatically, with less tile detail, a smaller memory budget, less antialiasing, no shadows, and (on iPhone) no live reflections. Override with `?quality=low|medium|high`.
+  - **TILT** steers by tilting the device.
+  - **SND** turns sound on or off.
+- **Minimap.** Tap it to zoom.
+- **Magic Keyboard.** The Mac keys work too, and the key guide appears.
 
-To try it from your Mac on the same Wi-Fi:
+**Graphics per device.** iPhone and iPad get lighter settings automatically, with less tile detail, a smaller memory budget, less antialiasing, no shadows, and (on iPhone) no live reflections. To change this, use **Settings → Graphics** on the launch screen, or add `?quality=low|medium|high` to the URL.
+
+### Install the native app (iPad / iPhone)
+
+`ios/` is a Capacitor wrapper that bundles the game into a real iOS app. Once installed, it runs on the device without a Mac; it still needs the internet for the map tiles.
+
+1. Connect the iPad or iPhone to the Mac and trust the computer.
+2. Run `npm run ios:sync && npm run ios:open`.
+3. In Xcode, choose the device and press **Run**. The first time, allow `codesign` to use the keychain.
+4. On the device, open **Settings → General → VPN & Device Management** and trust the developer.
+
+`npm run ios:install` does all of this from the terminal when the login keychain is unlocked.
+With a free (personal) Apple ID, iOS keeps a developer-installed app for 7 days. A paid Apple Developer account extends that to a year and allows TestFlight.
+
+### In Safari
 
 ```sh
-npm run build && npx vite preview --host --port 4173   # then open http://<your-mac-ip>:4173 in Safari
+npm run build && npx vite preview --host --port 4173   # then open http://<your-mac-ip>:4173 on the device
 ```
 
-### Install as a native iPad/iPhone app
-
-`ios/` is a Capacitor wrapper that bundles the game into a real iOS app. Once installed, it runs on the device without a Mac (it still needs internet for the map tiles).
-
-```sh
-npm run ios:install   # build, sign, install and launch on the connected iPad/iPhone
-# or: npm run ios:sync && npm run ios:open, then press Run in Xcode with the device selected
-```
-
-Signing uses the Apple Development team configured in Xcode. With a free (personal) Apple ID, iOS keeps a developer-installed app for 7 days; a paid Apple Developer account gives a year and allows TestFlight.
-
-For **Add to Home Screen**, use Safari's Share menu. To deploy it, put `dist/` on any HTTPS static host; HTTPS also enables tilt steering.
+For **Add to Home Screen**, use Safari's Share menu. To deploy, put `dist/` on any HTTPS static host; HTTPS also enables tilt steering in Safari.
 
 ## The aircraft
 
@@ -158,11 +174,12 @@ An original high-wing, four-seat trainer. It is built entirely by a script in `s
 
 ```sh
 npm install
-npm run dev          # http://localhost:5173
+npm run dev          # http://localhost:5173 (reloads on every code change)
+npm run build && npm run preview   # the stable build, which doesn't reload
 ```
 
-Pick a start point and press **Take off**. Click the view to steer with the mouse, and press Esc to release it.
-For a production build, run `npm run build` and serve `dist/` from any static host, or use `npm run preview`.
+On the launch screen, pick a destination and a time of day, then press **Take off**. Click the view to steer with the mouse, and press Esc to release it. Press Esc again to pause.
+A flight in progress survives a page reload, and you can stop it any time with **End flight**.
 
 ### Cesium ion token
 
@@ -171,11 +188,15 @@ For real use, get your own free token:
 
 1. Create an account at https://ion.cesium.com.
 2. In the **Asset Depot**, add **Google Photorealistic 3D Tiles** (asset 2275207).
-3. Provide the token in either of two ways:
-   - paste it into the start screen; it is remembered in this browser
-   - put `VITE_CESIUM_ION_TOKEN=...` in `.env.local` (see `.env.example`)
+3. Paste the token into **Settings** on the launch screen and choose **Apply and reload**. It is remembered on this device.
+   For builds, you can put `VITE_CESIUM_ION_TOKEN=...` in `.env.local` instead (see `.env.example`).
 
-URL options: `?spawn=0..22`, `?time=14.5` (local Bay Area hour), `?camera=orbit`, `?autostart`.
+URL options:
+
+- `?spawn=0..22` picks the starting destination.
+- `?time=14.5` sets the local Bay Area hour.
+- `?quality=low|medium|high` overrides the graphics setting.
+- `?autostart` skips the launch screen.
 
 ## Controls
 
@@ -192,79 +213,94 @@ URL options: `?spawn=0..22`, `?time=14.5` (local Bay Area hour), `?camera=orbit`
 | Minimap zoom: region / 30 km | Z | |
 | Respawn / next destination | R / N | |
 | Sound on / off | U | |
-| End flight | X, or M → End flight | |
+| Pause / resume | Esc | Menu |
+| End flight | X, or Esc → End flight | |
 
 ## How it works
 
 ```
-Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (globe off, sky atmosphere, HDR, shadows)
-                                                     │
- keyboard / mouse / gamepad ──► Controls ──┐         │  custom shader: sun-driven tint of the unlit photogrammetry
- autopilot (videos) ───────────────────────┼──► flight model (ECEF, fixed or wall-clock dt)
-                                           │         │
-                                           └──► Aircraft (glTF nodes: surfaces, prop, lights) + cameras + HUD
-                                                     │
-                     collision: scene.sampleHeight() under the aircraft → crash & respawn
+Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (globe off, sky atmosphere, HDR, ACES)
+                                                     │  custom shader: water, haze, time-of-day light
+ keyboard / mouse / gamepad / touch ─► Controls ─┐   │
+ autopilot (videos) ─────────────────────────────┼─► flight model (ECEF, fixed or wall-clock dt)
+                                                 │   │
+                                                 └─► Aircraft (glTF: surfaces, prop, lights) + cameras + HUD + minimap
+                                                     │                       └─► procedural audio (Web Audio)
+                     collision: scene.sampleHeight() under the aircraft → crash, recover above the site
 ```
 
 | Path | What |
 |---|---|
+| `src/main.ts` | Game loop: input, physics, collision, launch preview, HUD, pause, resume, and the recording API |
 | `src/flight/model.ts` | Arcade flight model: pure TypeScript, unit-tested |
 | `src/flight/autopilot.ts` | Heading/altitude/throttle hold that produces stick inputs (used for videos) |
 | `src/flight/aircraft.ts` | Loads the glTF. Animates the control surfaces and propeller, and drives the lights. |
 | `src/flight/camera.ts` | Chase, cockpit (pilot's eye) and photo-orbit cameras |
-| `src/world.ts` | Viewer, sky, shadows, and the Google tileset |
-| `src/env/timeOfDay.ts` | Real sun position for the Bay. A shader tints the photogrammetry for golden hour and night. |
-| `src/main.ts` | Game loop: input, physics, collision, HUD, and the recording API |
+| `src/world.ts` | Viewer, sky, tone mapping, and the Google tileset |
+| `src/env/look.ts` | Photographic look: water, aerial perspective, time-of-day light |
+| `src/env/timeOfDay.ts` | Real sun position for the Bay, and today's sunrise / golden hour / night presets |
+| `src/audio/flightAudio.ts` | Procedural engine, wind, stall horn, and crash sound |
+| `src/ui/startScreen.ts` | Launch screen: destinations, time of day, settings |
+| `src/ui/touch.ts`, `src/platform.ts` | Touch controls, and per-device detection and quality |
+| `src/ui/minimap.ts`, `src/ui/travel.ts`, `src/ui/hud.ts` | Minimap, travel menu, HUD |
+| `src/session.ts`, `src/migrateStorage.ts` | Flight resume across reloads; settings carried over from the old name |
 | `src/geo.ts` | 23 destinations by region, geoid offset, Bay Area bounds |
-| `src/ui/minimap.ts`, `src/ui/travel.ts` | Minimap and in-flight travel menu |
 | `src/data/bayLand.json` | Bay Area coastline for the minimap (Natural Earth, built by `scripts/build-shoreline.mjs`) |
-| `scripts/aircraft/` | Aircraft generator: geometry, procedural textures, and glTF output |
-| `scripts/record-video.mjs` | Scripted cinematic renderer |
+| `scripts/aircraft/` | Aircraft generator: geometry, procedural textures, baked ambient occlusion, glTF output |
+| `ios/` | Native iPad/iPhone app (Capacitor) |
+| `docs/brand/` | App icon and key art |
 | `unreal/` | Archived Unreal Engine 5 prototype (not used) |
 
 ## Making videos
 
 ```sh
-npm run dev &                             # the renderer drives the running game
-node scripts/record-video.mjs --preview   # quick 960x540 framing check (~1 min)
-npm run record:video                      # SF tour, 1920x1080 @ 30 fps -> renders/bayflyer-tour.mp4 (~6 min)
-npm run record:bayarea                    # Bay Area tour, 73 s -> renders/bayflyer-bayarea-tour.mp4 (~10 min)
-node scripts/lookdev.mjs <tag>            # fixed reference stills for before/after comparisons
+npm run build && npx vite preview --port 4173 &   # renderers drive the stable build (the dev server reloads on edits)
+node scripts/record-bayarea-tour.mjs --preview    # quick 960x540 framing check
+npm run record:bayarea                            # Bay Area tour, 1920x1080 @ 30 fps, 73 s -> renders/ (~10 min)
+node scripts/lookdev.mjs <tag>                    # fixed reference stills for before/after comparisons
+node scripts/readme-shots.mjs                     # refresh the README's UI screenshots (Mac, iPhone, iPad)
 ```
 
-Recording mode (`?record`) stops the real-time loop. The script then steps the simulation at a fixed 1/30 s per frame and waits for every visible tile to finish streaming before it captures. As a result, each frame is sharp no matter how fast the machine is. The shots, autopilot targets, camera moves, captions, and time-lapse are all defined in `scripts/record-video.mjs`.
+Recording mode (`?record`) stops the real-time loop. The script then steps the simulation at a fixed 1/30 s per frame and waits for every visible tile to finish streaming before it captures each frame. As a result, every frame is sharp no matter how fast the machine is.
+The shots, autopilot targets, camera moves, captions, and time-lapse are defined in `scripts/record-bayarea-tour.mjs`.
 
 ## Development
 
 ```sh
-npm test                 # flight model, autopilot, geography unit tests
+npm test                 # flight model (incl. rudder), autopilot, geography unit tests
 npm run build:aircraft   # regenerate public/models/bayflyer-trainer.glb after editing scripts/aircraft/
-npm run dev &            # then, with the dev server up:
-npm run smoke            # headless Chrome: loads the Bay, flies, sunset/night/cockpit screenshots -> test-output/
-npm run check:crash      # dives into the Bay, verifies crash + respawn
-node scripts/soak.mjs    # 8-minute continuous flight: reload resume, crash recovery, region jumps
-node scripts/mobile-check.mjs   # WebKit (Safari engine) as iPhone and iPad: touch stick, throttle, buttons
-node scripts/audio-check.mjs    # live audio in Chrome and WebKit/iPad: throttle, wind, cockpit, pause, mute
-HIDE_HUD=1 node scripts/aircraft-views.mjs 15.75   # aircraft beauty shots from 4 angles
+npm run icons            # regenerate every icon and launch screen from docs/brand/bayflyer-icon-source.webp
+```
+
+With the stable build served on :4173:
+
+```sh
+npm run smoke                    # headless Chrome: loads the Bay, flies, sunset/night/cockpit screenshots
+npm run check:crash              # dives into the Bay, verifies crash + recovery
+node scripts/soak.mjs            # continuous flight: reload resume, crash recovery, Esc pause, region jumps, End flight
+node scripts/launch-check.mjs    # launch screen on Mac, iPad and iPhone: live preview, destination, take off
+node scripts/mobile-check.mjs    # WebKit (Safari engine) as iPhone and iPad: touch stick, throttle, yaw, buttons, pause
+node scripts/audio-check.mjs     # live audio in Chrome and WebKit/iPad: throttle, wind, cockpit, pause, mute
+node scripts/audio-sample.mjs    # renders and measures a 16 s sound sample (needs the dev server, :5173)
 node scripts/check-destinations.mjs   # every destination clears the 3D terrain ahead
-node scripts/region-tour.mjs          # flies to every destination via the travel menu, screenshots -> test-output/regions/
+node scripts/region-tour.mjs          # flies to every destination via the travel menu, screenshots
+HIDE_HUD=1 node scripts/aircraft-views.mjs 15.75   # aircraft beauty shots from 4 angles
 ```
 
 ## Roadmap
 
-- [x] Fly over the real Bay: Google tiles, arcade flight, HUD, crash and respawn, time of day
-- [x] Detailed original aircraft: PBR, interior, animated surfaces, lights, shadows
-- [x] Autopilot and a deterministic cinematic video renderer
+- [x] Fly over the real Bay: Google tiles, arcade flight, HUD, crash recovery, time of day
+- [x] Detailed original aircraft: PBR, interior, animated surfaces, lights, shadows, baked ambient occlusion
 - [x] The whole Bay Area: 23 destinations in five regions, travel menu, minimap
 - [x] Photographic rendering: real water, aerial perspective, filmic tone mapping
-- [x] Continuous flight: auto-resume after reloads, crash recovery, explicit End flight
-- [x] iPhone & iPad: touch controls, tilt steering, per-device quality, installable web app
-- [ ] Baked ambient occlusion on the aircraft
+- [x] Procedural sound: engine, wind, stall horn, crash, cockpit muffling
+- [x] Continuous flight: auto-resume after reloads, pause, explicit End flight
+- [x] iPhone & iPad: native app, touch controls with rudder, tilt steering, per-device quality
+- [x] Launch screen with a live 3D preview; autopilot-driven cinematic video renderer
 - [ ] Weather presets and the Golden Gate marine-layer fog
 - [ ] Live air traffic (adsb.lol / OpenSky, via a small CORS proxy)
-- [ ] Ships and animated water
-- [ ] Ring courses, minimap, settings
+- [ ] Ships, and ring courses with challenges
+- [ ] App Store / TestFlight release
 
 ## Developer
 
@@ -275,8 +311,7 @@ BayFlyer is developed by **Chengjiang Long**.
 
 ## Credits
 
-- App icon and key art: `docs/brand/` (icons regenerated by `node scripts/make-icons.mjs`).
-
+- App icon and [key art](docs/brand/bayflyer-key-art.webp): `docs/brand/` (all icon sizes regenerated by `npm run icons`).
 - 3D city data: [Google Photorealistic 3D Tiles](https://developers.google.com/maps/documentation/tile/3d-tiles), via [Cesium ion](https://cesium.com/platform/cesium-ion/). The attribution shown in-game and in the media is required.
 - Rendering: [CesiumJS](https://cesium.com/platform/cesiumjs/) (Apache 2.0).
 - Minimap coastline: [Natural Earth](https://www.naturalearthdata.com/) (public domain).
