@@ -7,6 +7,7 @@ import { Aircraft } from "./flight/aircraft";
 import { type AutopilotTarget, autopilot } from "./flight/autopilot";
 import { FlightCamera } from "./flight/camera";
 import { TimeOfDay } from "./env/timeOfDay";
+import { PhotoLook } from "./env/look";
 import { Controls } from "./input";
 import { Hud } from "./ui/hud";
 import { Minimap } from "./ui/minimap";
@@ -105,7 +106,7 @@ function updateSunLight(scene: Cesium.Scene, time: Cesium.JulianDate, sky: Vec3)
   const light = scene.light as Cesium.SunLight;
   light.intensity = 0.06 + 2.2 * day * day * (3 - 2 * day);
   light.color = Cesium.Color.lerp(Cesium.Color.WHITE, WARM, warmth, light.color ?? new Cesium.Color());
-  return { darkness: 1 - Cesium.Math.clamp((sinElevation + 0.1) / 0.15, 0, 1) };
+  return { darkness: 1 - Cesium.Math.clamp((sinElevation + 0.1) / 0.15, 0, 1), sinElevation };
 }
 
 async function start(spawnIndex: number, token: string) {
@@ -124,7 +125,9 @@ async function start(spawnIndex: number, token: string) {
   const { viewer, tileset } = world;
   const scene = viewer.scene;
 
-  const timeOfDay = new TimeOfDay(viewer, tileset, Number(params.get("time") ?? 14.5));
+  const timeOfDay = new TimeOfDay(viewer, Number(params.get("time") ?? 14.5));
+  const look = new PhotoLook(tileset);
+  if (params.get("water") === "0") look.water = false;
   status.textContent = "Loading aircraft…";
   const plane = await Aircraft.load(scene);
   const camera = new FlightCamera(scene.camera);
@@ -132,6 +135,7 @@ async function start(spawnIndex: number, token: string) {
   const hud = new Hud();
   const minimap = new Minimap($<HTMLCanvasElement>("minimap"));
   let menuOpen = false;
+  let minimapInVideo = false;
 
   let spawn = spawnIndex;
   let state = spawnState(SPAWN_POINTS[spawn]);
@@ -161,6 +165,7 @@ async function start(spawnIndex: number, token: string) {
     state.throttle = throttle;
     crashedAt = undefined;
     camera.reset();
+    minimap.resetTrail();
   };
 
   controls.on("KeyC", () => {
@@ -223,6 +228,7 @@ async function start(spawnIndex: number, token: string) {
 
     const sky = skyAt(state.position);
     const sun = updateSunLight(scene, viewer.clock.currentTime, sky);
+    look.update(scene, sun.sinElevation);
     let input: FlightInput = controls.read();
     if (apTarget) {
       const { east, north } = eastNorth(state.position);
@@ -267,7 +273,7 @@ async function start(spawnIndex: number, token: string) {
             : outsideBay(carto)
               ? "Leaving the Bay Area — press M to travel"
               : "";
-    if (!recording && ready) {
+    if ((!recording || minimapInVideo) && ready) {
       minimap.draw(Cesium.Math.toDegrees(carto.longitude), Cesium.Math.toDegrees(carto.latitude), heading, simTime);
     }
     hud.update({
@@ -287,9 +293,16 @@ async function start(spawnIndex: number, token: string) {
       viewer,
       tileset,
       timeOfDay,
+      look,
       camera,
       aircraft: plane,
       teleport,
+      /** Recording: show the minimap in the captured frames. */
+      showMinimap(on: boolean) {
+        minimapInVideo = on;
+        $("minimap").hidden = !on;
+        if (on) minimap.resetTrail();
+      },
       /** Highest surface (MSL, from the 3D tiles) along a path from a point, sampled every stepM. */
       async terrainProfile(lon: number, lat: number, heading: number, distM = 4000, stepM = 200) {
         const start = Cesium.Cartesian3.fromDegrees(lon, lat, 0);

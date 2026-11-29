@@ -13,7 +13,8 @@
     "smoke": "node scripts/smoke.mjs",
     "check:crash": "node scripts/crash-check.mjs",
     "build:aircraft": "node scripts/aircraft/build.mjs",
-    "record:video": "node scripts/record-video.mjs"
+    "record:video": "node scripts/record-video.mjs",
+    "record:bayarea": "node scripts/record-bayarea-tour.mjs"
   },
   "dependencies": {
     "cesium": "^1.147.0"

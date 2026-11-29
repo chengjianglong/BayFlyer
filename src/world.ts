@@ -32,6 +32,18 @@ export async function createWorld(container: HTMLElement, ionToken: string | und
   // Without a globe, the sky only follows the sun if we ask for it.
   scene.atmosphere.dynamicLighting = Cesium.DynamicAtmosphereLightingType.SUNLIGHT;
   scene.postProcessStages.fxaa.enabled = false;
+  // Filmic tone curve: deeper contrast and natural highlight roll-off, like a camera.
+  scene.postProcessStages.tonemapper = Cesium.Tonemapper.ACES;
+  scene.postProcessStages.exposure = 1.15;
+  if (new URLSearchParams(location.search).get("ao") === "1") {
+    const ao = scene.postProcessStages.ambientOcclusion;
+    ao.enabled = true;
+    ao.uniforms.intensity = 2.2;
+    ao.uniforms.bias = 0.12;
+    ao.uniforms.lengthCap = 0.12;
+    ao.uniforms.stepSize = 1.6;
+    ao.uniforms.blurStepSize = 1.2;
+  }
   const frustum = scene.camera.frustum as Cesium.PerspectiveFrustum;
   frustum.fov = Cesium.Math.toRadians(70);
   frustum.near = 0.5;
@@ -52,14 +64,14 @@ export async function createWorld(container: HTMLElement, ionToken: string | und
   );
   scene.primitives.add(tileset);
 
-  // Soft sun shadows: the aircraft casts onto itself and onto the photogrammetry. The tiles only
-  // receive (they already contain baked shadows from the aerial capture).
+  // Soft sun shadows on the aircraft itself. The photogrammetry neither casts nor receives: it has
+  // baked shadows from the aerial capture, and receiving produced large shadow-map artefacts.
   viewer.shadows = true;
-  tileset.shadows = Cesium.ShadowMode.RECEIVE_ONLY;
+  tileset.shadows = Cesium.ShadowMode.DISABLED;
   const shadowMap = scene.shadowMap;
   shadowMap.softShadows = true;
   shadowMap.size = 4096;
-  shadowMap.maximumDistance = 1500;
+  shadowMap.maximumDistance = 200;
   shadowMap.darkness = 0.45;
 
   return { viewer, tileset };

@@ -23,38 +23,17 @@ function pacificToday(now = new Date()): { y: number; m: number; d: number } {
 }
 
 /**
- * Drives the sun from a local Bay Area clock time, and tints the (unlit) Google photogrammetry
- * so it responds to the sun: warm at golden hour, dark blue at night.
+ * Drives the sun from a local Bay Area clock time. (The imagery's response to the sun lives in
+ * env/look.ts.)
  */
 export class TimeOfDay {
   private hoursLocal: number;
-  readonly shader: Cesium.CustomShader;
 
   constructor(
     private readonly viewer: Cesium.Viewer,
-    tileset: Cesium.Cesium3DTileset,
     initialHours: number,
   ) {
     this.hoursLocal = initialHours;
-    this.shader = new Cesium.CustomShader({
-      lightingModel: Cesium.LightingModel.UNLIT,
-      uniforms: {
-        u_exposure: { type: Cesium.UniformType.FLOAT, value: 1.0 },
-      },
-      fragmentShaderText: /* glsl */ `
-        void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
-          vec3 up = normalize(fsInput.attributes.positionWC);
-          float sunUp = dot(up, czm_sunDirectionWC);          // sine of sun elevation here
-          float day = smoothstep(-0.10, 0.07, sunUp);
-          float golden = smoothstep(0.25, 0.03, sunUp) * smoothstep(-0.08, 0.02, sunUp);
-          vec3 night = vec3(0.045, 0.06, 0.12);
-          vec3 tint = mix(night, vec3(1.0), day);
-          tint *= mix(vec3(1.0), vec3(1.18, 0.86, 0.62), golden);
-          material.diffuse *= tint * u_exposure;
-        }
-      `,
-    });
-    tileset.customShader = this.shader;
     this.apply();
   }
 
