@@ -9,33 +9,43 @@ The aircraft is an original, fully detailed light plane, generated in code.
 
 ## Watch
 
-<a href="docs/media/flybay-tour-720p.mp4">
-  <img src="docs/media/teaser.gif" alt="Teaser: over the Golden Gate Bridge, Bay Bridge at sunset, nav lights at dusk" width="720">
+<a href="docs/media/flybay-bayarea-tour-720p.mp4">
+  <img src="docs/media/teaser.gif" alt="Teaser: Golden Gate Bridge, Point Reyes, Mt. Diablo, dusk over the Bay" width="720">
 </a>
 
-▶ **[Watch the 50-second tour (720p MP4)](docs/media/flybay-tour-720p.mp4)**. It goes Golden Gate → cockpit along the waterfront → Bay Bridge at sunset → dusk time-lapse.
-The video was rendered by the game itself with `npm run record:video` (see [Making videos](#making-videos)).
+▶ **[Watch the 73-second Bay Area tour (720p MP4)](docs/media/flybay-bayarea-tour-720p.mp4)**. It visits the Golden Gate, downtown SF (cockpit view), Napa Valley, Point Reyes, Mt. Diablo, Silicon Valley, San Jose and Half Moon Bay, then the Bay Bridge at sunset and dusk.
+The game rendered this video itself with `npm run record:bayarea` (see [Making videos](#making-videos)).
 
 ## Gallery
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/golden-gate.jpg" alt="Orbit shot near the Golden Gate"><br><sub><b>Golden Gate.</b> Photo-orbit camera, 3:45 PM, Marin Headlands below.</sub></td>
-    <td width="50%"><img src="docs/media/over-the-bridge.jpg" alt="Chase camera over the Golden Gate Bridge"><br><sub><b>Over the bridge.</b> Chase camera, heading for the city.</sub></td>
+    <td width="33%"><img src="docs/media/tour/golden-gate.jpg" alt="Orbit shot near the Golden Gate"><br><sub><b>Golden Gate.</b> Photo-orbit camera, 3:36 PM.</sub></td>
+    <td width="33%"><img src="docs/media/tour/over-the-bridge.jpg" alt="Chase camera over the Golden Gate Bridge"><br><sub><b>Over the bridge.</b> Wind-driven chop and sky reflections on the water.</sub></td>
+    <td width="33%"><img src="docs/media/tour/cockpit.jpg" alt="Cockpit view toward downtown San Francisco"><br><sub><b>Cockpit.</b> Pilot's eye view, with the instrument panel and windshield frame.</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/media/cockpit.jpg" alt="Cockpit view along the San Francisco waterfront"><br><sub><b>Cockpit.</b> Pilot's eye view with a working instrument panel, through the real windshield frame.</sub></td>
-    <td><img src="docs/media/bay-bridge-sunset.jpg" alt="Bay Bridge at sunset"><br><sub><b>Bay Bridge at sunset.</b> Real solar position for today's date in San Francisco.</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/media/dusk-nav-lights.jpg" alt="Dusk with nav lights on"><br><sub><b>Dusk.</b> Red and green nav lights, strobes, and the beacon come alive as the light fades.</sub></td>
-    <td><img src="docs/media/gameplay-hud.jpg" alt="Gameplay with HUD"><br><sub><b>In game.</b> HUD with airspeed, altitude (MSL), heading, throttle, and local time.</sub></td>
+    <td><img src="docs/media/tour/bay-bridge-sunset.jpg" alt="Bay Bridge at sunset"><br><sub><b>Bay Bridge at sunset.</b> Real solar position for today's date.</sub></td>
+    <td><img src="docs/media/tour/dusk.jpg" alt="Dusk with nav lights on"><br><sub><b>Dusk.</b> Nav lights, strobes, and the beacon as the light fades.</sub></td>
+    <td><img src="docs/media/gameplay-hud.jpg" alt="Gameplay with HUD and minimap"><br><sub><b>In game.</b> HUD, plus a minimap with your track across the Bay Area.</sub></td>
   </tr>
 </table>
 
+## Photographic rendering
+
+Google's photogrammetry is unlit, and its water is a flat texture, so FlyBay adds its own lighting on top (`src/env/look.ts`):
+
+- **Water.** The shader finds water by its height (sea level), flatness, and colour. It then shades it with multi-octave wind chop, a Fresnel reflection of the sky, and a sun glint that spreads into a sheen with distance.
+- **Aerial perspective.** Haze builds up with distance and warms toward a low sun.
+- **Filmic tone mapping (ACES)** and a time-of-day tint for golden hour and night.
+
+<img src="docs/media/before-after.jpg" alt="Before and after the photographic rendering pass, over the Bay toward Oakland">
+<sub>Before (left) and after (right): over Yerba Buena Island toward Oakland.</sub>
+
 ## The whole Bay Area
 
-The game includes 23 destinations across five regions. Press **M** in flight to jump to any of them, and use the minimap (top right) to find your way across the ~150 km play area. **Z** zooms the minimap between the whole region and the 30 km around you.
+The game has 23 destinations across five regions. Press **M** in flight to jump to any of them.
+The minimap in the top right helps you find your way across the ~150 km play area, and **Z** switches it between the whole region and the 30 km around you.
 
 | Region | Destinations |
 |---|---|
@@ -47,19 +57,14 @@ The game includes 23 destinations across five regions. Press **M** in flight to 
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/media/regions/san-jose.jpg" alt="Downtown San Jose"><br><sub><b>Downtown San Jose</b>, South Bay</sub></td>
-    <td width="33%"><img src="docs/media/regions/napa-valley.jpg" alt="Napa Valley"><br><sub><b>Napa Valley</b>, vineyards of the North Bay</sub></td>
-    <td width="33%"><img src="docs/media/regions/mt-diablo.jpg" alt="Mt. Diablo"><br><sub><b>Mt. Diablo</b>, 1,173 m, East Bay</sub></td>
+    <td width="33%"><img src="docs/media/tour/napa-valley.jpg" alt="Napa Valley"><br><sub><b>Napa Valley</b>, North Bay vineyards</sub></td>
+    <td width="33%"><img src="docs/media/tour/point-reyes.jpg" alt="Point Reyes"><br><sub><b>Point Reyes</b>, North Bay coast</sub></td>
+    <td width="33%"><img src="docs/media/tour/mt-diablo.jpg" alt="Mt. Diablo"><br><sub><b>Mt. Diablo</b>, East Bay, 1,173 m</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/media/regions/point-reyes.jpg" alt="Point Reyes"><br><sub><b>Point Reyes</b>, Pacific coast</sub></td>
-    <td><img src="docs/media/regions/half-moon-bay.jpg" alt="Half Moon Bay"><br><sub><b>Half Moon Bay</b>, Peninsula coast</sub></td>
-    <td><img src="docs/media/regions/oakland-port.jpg" alt="Port of Oakland"><br><sub><b>Port of Oakland</b>, East Bay</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/media/regions/downtown-sf.jpg" alt="Downtown San Francisco"><br><sub><b>Downtown San Francisco</b>, from over the Bay</sub></td>
-    <td><img src="docs/media/regions/richmond-san-rafael-bridge.jpg" alt="Richmond–San Rafael Bridge"><br><sub><b>Richmond–San Rafael Bridge</b></sub></td>
-    <td><img src="docs/media/regions/silicon-valley.jpg" alt="Silicon Valley"><br><sub><b>Silicon Valley</b>, Mountain View & Sunnyvale</sub></td>
+    <td><img src="docs/media/tour/silicon-valley.jpg" alt="Silicon Valley, Moffett Field"><br><sub><b>Silicon Valley</b>, Moffett Field's Hangar One</sub></td>
+    <td><img src="docs/media/tour/san-jose.jpg" alt="Downtown San Jose"><br><sub><b>Downtown San Jose</b>, South Bay</sub></td>
+    <td><img src="docs/media/tour/half-moon-bay.jpg" alt="Half Moon Bay"><br><sub><b>Half Moon Bay</b>, Peninsula coast</sub></td>
   </tr>
 </table>
 
@@ -159,7 +164,9 @@ Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (glob
 ```sh
 npm run dev &                             # the renderer drives the running game
 node scripts/record-video.mjs --preview   # quick 960x540 framing check (~1 min)
-npm run record:video                      # full 1920x1080 @ 30 fps -> renders/flybay-tour.mp4 (~6 min)
+npm run record:video                      # SF tour, 1920x1080 @ 30 fps -> renders/flybay-tour.mp4 (~6 min)
+npm run record:bayarea                    # Bay Area tour, 73 s -> renders/flybay-bayarea-tour.mp4 (~10 min)
+node scripts/lookdev.mjs <tag>            # fixed reference stills for before/after comparisons
 ```
 
 Recording mode (`?record`) stops the real-time loop. The script then steps the simulation at a fixed 1/30 s per frame and waits for every visible tile to finish streaming before it captures. As a result, each frame is sharp no matter how fast the machine is. The shots, autopilot targets, camera moves, captions, and time-lapse are all defined in `scripts/record-video.mjs`.
@@ -183,6 +190,8 @@ node scripts/region-tour.mjs          # flies to every destination via the trave
 - [x] Detailed original aircraft: PBR, interior, animated surfaces, lights, shadows
 - [x] Autopilot and a deterministic cinematic video renderer
 - [x] The whole Bay Area: 23 destinations in five regions, travel menu, minimap
+- [x] Photographic rendering: real water, aerial perspective, filmic tone mapping
+- [ ] Baked ambient occlusion on the aircraft
 - [ ] Weather presets and the Golden Gate marine-layer fog
 - [ ] Live air traffic (adsb.lol / OpenSky, via a small CORS proxy)
 - [ ] Ships and animated water
