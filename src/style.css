@@ -380,3 +380,5 @@ body.touch-ui .pause-button { display: none; } /* touch layouts have it in the b
   .rudder span { display: none; }
   .rudder-btn { width: 46px; height: 46px; }
 }
+
+.touch-buttons button.off { opacity: 0.55; text-decoration: line-through; }

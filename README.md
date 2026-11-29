@@ -42,6 +42,19 @@ Google's photogrammetry is unlit, and its water is a flat texture, so FlyBay add
 <img src="docs/media/before-after.jpg" alt="Before and after the photographic rendering pass, over the Bay toward Oakland">
 <sub>Before (left) and after (right): over Yerba Buena Island toward Oakland.</sub>
 
+## Sound
+
+All sound is synthesized live with the Web Audio API, so there are no audio files. It follows the simulation (`src/audio/flightAudio.ts`):
+
+- **Engine.** A four-cylinder piston drone, pitched from the propeller RPM, with propeller throb and exhaust rumble that grow with throttle.
+- **Wind.** Airflow that rises in pitch and level with airspeed, plus a whistle in fast dives.
+- **Stall horn.** The pulsing two-tone warning when you get too slow.
+- **Crash.** An impact, and the engine winds down.
+- **Cockpit view.** The cabin muffles the outside and brings the engine closer.
+- **Muting.** Sound goes quiet when paused. Mute with **U**, the iPad **SND** button, or the pause menu; your choice is remembered.
+
+🔊 **[Listen to a 16-second sample](docs/media/flybay-audio-sample.m4a)**: idle → full throttle → fast dive → cockpit → stall horn → crash. It was rendered offline by `node scripts/audio-sample.mjs`, which also measures each phase.
+
 ## The whole Bay Area
 
 The game has 23 destinations across five regions. Press **M** in flight to jump to any of them.
@@ -171,6 +184,7 @@ URL options: `?spawn=0..22`, `?time=14.5` (local Bay Area hour), `?camera=orbit`
 | Travel menu (23 destinations) | M | |
 | Minimap zoom: region / 30 km | Z | |
 | Respawn / next destination | R / N | |
+| Sound on / off | U | |
 | End flight | X, or M → End flight | |
 
 ## How it works
@@ -224,6 +238,7 @@ npm run smoke            # headless Chrome: loads the Bay, flies, sunset/night/c
 npm run check:crash      # dives into the Bay, verifies crash + respawn
 node scripts/soak.mjs    # 8-minute continuous flight: reload resume, crash recovery, region jumps
 node scripts/mobile-check.mjs   # WebKit (Safari engine) as iPhone and iPad: touch stick, throttle, buttons
+node scripts/audio-check.mjs    # live audio in Chrome and WebKit/iPad: throttle, wind, cockpit, pause, mute
 HIDE_HUD=1 node scripts/aircraft-views.mjs 15.75   # aircraft beauty shots from 4 angles
 node scripts/check-destinations.mjs   # every destination clears the 3D terrain ahead
 node scripts/region-tour.mjs          # flies to every destination via the travel menu, screenshots -> test-output/regions/

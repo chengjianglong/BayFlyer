@@ -37,6 +37,11 @@ export class Aircraft {
   private deflect = { roll: 0, pitch: 0, yaw: 0 };
   private propAngle = 0;
   private rpm = 2300;
+
+  /** Propeller RPM (drives the engine sound). */
+  get engineRpm(): number {
+    return this.rpm;
+  }
   private readonly glows: Glow[] = [];
 
   private constructor(

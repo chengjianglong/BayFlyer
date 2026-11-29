@@ -27,7 +27,7 @@
     </div>
     <div id="help" class="help" hidden>
       W/S throttle &middot; arrows or mouse: pitch &amp; roll &middot; A/D yaw &middot; C cockpit &middot; P photo orbit &middot;
-      T/G time &middot; M travel &middot; Z map zoom &middot; Esc pause / stop &middot; R respawn &middot; click to steer with mouse
+      T/G time &middot; M travel &middot; Z map zoom &middot; U sound &middot; Esc pause / stop &middot; R respawn &middot; click to steer with mouse
     </div>
     <canvas id="minimap" class="minimap" hidden></canvas>
     <button id="pause-button" class="pause-button" type="button" hidden aria-label="Pause or stop flying">&#10073;&#10073; Pause</button>
@@ -37,6 +37,7 @@
           <h2>Paused</h2>
           <button type="button" id="pause-resume" class="primary">Resume flying</button>
           <button type="button" id="pause-travel">Fly somewhere else&hellip;</button>
+          <button type="button" id="pause-sound">Sound: on</button>
           <button type="button" id="pause-end" class="danger">End flight</button>
         </div>
         <div class="pause-confirm" hidden>
@@ -63,6 +64,7 @@
         <button type="button" data-action="later" aria-label="Later in the day">+1h</button>
         <button type="button" data-action="earlier" aria-label="Earlier in the day">−1h</button>
         <button type="button" data-action="tilt" aria-label="Tilt to steer">TILT</button>
+        <button type="button" data-action="sound" aria-label="Sound on or off">SND</button>
         <button type="button" data-action="help" aria-label="How to fly">?</button>
       </div>
     </div>
@@ -73,8 +75,8 @@
           <div><b>Left thumb</b> anywhere on the left half: the stick appears under it.<br>Drag <b>down</b> to climb, <b>up</b> to dive, <b>sideways</b> to turn.</div>
           <div><b>Right thumb</b> on the throttle: slide up for more speed. Hold <b>&#9664; YAW &#9654;</b> to swing the nose left or right (rudder).</div>
           <div><b>Let go</b> and the plane levels itself: wings and nose.</div>
-          <div><b>&#10073;&#10073;</b> pause, or stop flying any time &middot; <b>CAM</b> cockpit / chase / photo &middot; <b>MAP</b> fly anywhere, end flight &middot; <b>&plusmn;1h</b> time of day &middot; <b>TILT</b> steer by tilting &middot; tap the <b>map</b> to zoom</div>
-          <div class="touch-help-keys">Magic Keyboard works too: W/S throttle, arrows steer, A/D yaw, C cockpit, M map, T/G time, Esc pause.</div>
+          <div><b>&#10073;&#10073;</b> pause, or stop flying any time &middot; <b>CAM</b> cockpit / chase / photo &middot; <b>MAP</b> fly anywhere, end flight &middot; <b>&plusmn;1h</b> time of day &middot; <b>TILT</b> steer by tilting &middot; <b>SND</b> sound on/off &middot; tap the <b>map</b> to zoom</div>
+          <div class="touch-help-keys">Magic Keyboard works too: W/S throttle, arrows steer, A/D yaw, C cockpit, M map, T/G time, U sound, Esc pause.</div>
         </div>
         <button type="button" id="touch-help-close">Got it</button>
       </div>

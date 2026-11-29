@@ -13,6 +13,7 @@ import { Hud } from "./ui/hud";
 import { Minimap } from "./ui/minimap";
 import { TouchControls } from "./ui/touch";
 import { qualityProfile } from "./platform";
+import { FlightAudio } from "./audio/flightAudio";
 import { type SavedFlight, clearFlight, loadFlight, saveFlight } from "./session";
 import { TravelMenu, fillDestinationSelect } from "./ui/travel";
 import { BAY_BOUNDS, SPAWN_POINTS, type SpawnPoint, ellipsoidToMsl, mslToEllipsoid } from "./geo";
@@ -113,6 +114,7 @@ function updateSunLight(scene: Cesium.Scene, time: Cesium.JulianDate, sky: Vec3)
 }
 
 const quality = qualityProfile();
+const audio = new FlightAudio();
 if (quality.touch) document.body.classList.add("touch-ui");
 
 async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
@@ -257,6 +259,20 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
   $("pause-end-yes").addEventListener("click", () => endFlight());
   pauseMenu.addEventListener("click", (e) => e.target === pauseMenu && setPaused(false));
   controls.on("KeyX", () => setPaused(true, true));
+
+  // Sound on/off: U, the touch SND button, or the pause menu. Remembered between sessions.
+  const soundLabel = () => {
+    $("pause-sound").textContent = `Sound: ${audio.muted ? "off" : "on"}`;
+    document.querySelector('[data-action="sound"]')?.classList.toggle("off", audio.muted);
+  };
+  const toggleSound = () => {
+    audio.muted = !audio.muted;
+    void audio.start();
+    soundLabel();
+  };
+  soundLabel();
+  controls.on("KeyU", toggleSound);
+  $("pause-sound").addEventListener("click", toggleSound);
   $("end-flight").addEventListener("click", () => setPaused(true, true));
   if (resume) {
     camera.mode = resume.camera;
@@ -284,6 +300,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
   const touch = quality.touch
     ? new TouchControls($("touch-controls"), {
         pause: () => setPaused(true),
+        sound: toggleSound,
         camera: cycleCamera,
         travel: () => travel.toggle(),
         later: () => (timeOfDay.hours += 1),
@@ -377,6 +394,18 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
     }
 
     plane.update(state, crashedAt === undefined ? input : NO_INPUT, dt, simTime, sun.darkness, crashedAt === undefined);
+    if (!recording) {
+      audio.update({
+        rpm: plane.engineRpm,
+        throttle: state.throttle,
+        speed: crashedAt === undefined ? state.speed : 0,
+        stalling: ready && state.speed < DEFAULT_PARAMS.stallSpeed,
+        crashed: crashedAt !== undefined,
+        cockpit: camera.mode === "cockpit",
+        paused: !ready || menuOpen || helpOpen || pauseOpen,
+        time: simTime,
+      });
+    }
     camera.update(state, sky, dt);
 
     const carto = Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...state.position));
@@ -414,6 +443,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
       timeOfDay,
       look,
       quality,
+      audio,
       camera,
       aircraft: plane,
       teleport,
@@ -502,6 +532,7 @@ function setupStartScreen() {
 
   const go = (resume?: SavedFlight) => {
     button.disabled = true;
+    void audio.start(); // inside the click/tap: browsers only allow sound after a user gesture
     const token = tokenInput.value.trim() || import.meta.env.VITE_CESIUM_ION_TOKEN || "";
     saveToken(tokenInput.value.trim());
     void start(resume?.spawn ?? Number(select.value), token, resume);
