@@ -18,6 +18,9 @@ await page.goto(`http://localhost:5173/?autostart&camera=orbit&spawn=${spawn}&ti
 await page.waitForFunction(() => window.flybay?.ready, { timeout: 90_000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await sleep(6000);
+if (process.env.HIDE_HUD) {
+  await page.addStyleTag({ content: ".hud, .help { display: none !important; }" });
+}
 const views = [
   ["front34", 35, 10, 14],
   ["side", 90, 2, 15],
