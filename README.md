@@ -11,19 +11,21 @@ Install the native app on iMac and Mac, iPad and iPhone, or play in any desktop 
 
 ![BayFlyer: a light aircraft over the Golden Gate](docs/media/hero.jpg)
 
-<img src="docs/media/launch-screen.jpg" alt="BayFlyer launch screen: destination picker and time of day over a live 3D preview">
+<img src="docs/media/launch-screen.jpg" alt="BayFlyer launch screen: start location, destination address and time of day over a live 3D preview">
 
-<sub>The launch screen. Pick one of 23 destinations and a time of day; the live 3D preview behind the panel flies there and relights to match. Then press <b>Take off</b>.</sub>
+<sub>The launch screen. Start from one of 23 destinations or any address, optionally pick an address to fly to, and choose the time of day and weather; the live 3D preview behind the panel flies there and relights to match. Then press <b>Take off</b>.</sub>
 
 ## Demo
 
 <a href="docs/media/bayflyer-demo-720p.mp4"><img src="docs/media/demo-poster.jpg" alt="BayFlyer demo video" width="720"></a>
 
-▶ **[Watch the 2-minute demo, with sound (720p MP4)](docs/media/bayflyer-demo-720p.mp4).** It covers:
+▶ **[Watch the 3-minute demo, with sound (720p MP4)](docs/media/bayflyer-demo-720p.mp4).** It covers:
 
 - the launch screen, and flying over the Golden Gate with the HUD
 - the moving control surfaces, the cockpit, and the travel menu
-- a tour of five regions, photographic water, and the golden-hour-to-night time-lapse
+- flying over any address: a travel-menu search, then the autopilot circling the Palace of Fine Arts
+- a tour of five regions, photographic water, the Golden Gate marine layer, and the golden-hour-to-night time-lapse
+- a ring challenge under the Golden Gate Bridge, and the ships of the Bay
 - the stall horn, the pause menu, and BayFlyer on iPhone and iPad (chase, cockpit and photo views)
 
 The soundtrack is the game's own engine, wind, and stall-horn synth, replayed from the recorded flight.
@@ -170,7 +172,7 @@ The minimap in the top right helps you find your way across the ~150 km play are
 
 <table>
   <tr>
-    <td width="60%"><img src="docs/media/travel-menu.jpg" alt="In-flight travel menu"><br><sub><b>Travel menu (M).</b> Jump anywhere in the Bay Area mid-flight.</sub></td>
+    <td width="60%"><img src="docs/media/travel-menu.jpg" alt="In-flight travel menu"><br><sub><b>Travel menu (M).</b> Jump anywhere in the Bay Area mid-flight, search an address, or start a challenge.</sub></td>
     <td width="40%"><img src="docs/media/pause-menu.jpg" alt="Pause menu"><br><sub><b>Pause (Esc or ❚❚).</b> Resume, travel, toggle sound, or end the flight; ending asks once.</sub></td>
   </tr>
 </table>
@@ -208,7 +210,7 @@ BayFlyer is a native app on iPad and iPhone. It has been tested on an iPad (10th
   </tr>
   <tr>
     <td><img src="docs/media/mobile/ipad-flying.jpg" alt="BayFlyer flying on iPad"><br><sub><b>iPad, in flight.</b></sub></td>
-    <td><img src="docs/media/mobile/ipad-launch.jpg" alt="BayFlyer launch screen on iPad"><br><sub><b>iPad, launch screen.</b> Over Mt. Diablo.</sub></td>
+    <td><img src="docs/media/mobile/ipad-launch.jpg" alt="BayFlyer launch screen on iPad"><br><sub><b>iPad, launch screen.</b> Start from a location or an address.</sub></td>
   </tr>
 </table>
 
@@ -239,6 +241,8 @@ BayFlyer is a native app on iPad and iPhone. It has been tested on an iPad (10th
 4. On the device, open **Settings → General → VPN & Device Management** and trust the developer.
 
 `npm run ios:install` does all of this from the terminal when the login keychain is unlocked.
+**Update reminder.** Once BayFlyer is on the App Store, the installed app checks for a newer version on the launch screen, at most once a day, using Apple's public lookup by bundle id. If one is available and your iOS can install it, a small card offers **Update** (it opens the App Store page) or **Later** (it asks again in 3 days). The browser version always runs the latest build, so it never checks. The app's version comes from `package.json`, and `npm run ios:sync` copies it into the iOS project (`scripts/sync-version.mjs`), so it is the version the App Store knows. To see the card without a release, add `?update=9.9` to the URL.
+
 With a free (personal) Apple ID, iOS keeps a developer-installed app for 7 days. A paid Apple Developer account extends that to a year and allows TestFlight.
 
 ### In Safari
@@ -350,6 +354,7 @@ Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (glob
 | `src/ui/startScreen.ts` | Launch screen: destinations, time of day, settings |
 | `src/ui/touch.ts`, `src/platform.ts` | Touch controls, and per-device detection and quality |
 | `src/ui/minimap.ts`, `src/ui/travel.ts`, `src/ui/hud.ts` | Minimap, travel menu, HUD |
+| `src/update.ts` | App Store update reminder (installed iPhone/iPad app) |
 | `src/session.ts`, `src/migrateStorage.ts` | Flight resume across reloads; settings carried over from the old name |
 | `src/geo.ts` | 23 destinations by region, geoid offset, Bay Area bounds |
 | `src/data/bayLand.json` | Bay Area coastline for the minimap (Natural Earth, built by `scripts/build-shoreline.mjs`) |
@@ -364,7 +369,7 @@ Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (glob
 ```sh
 npm run build && npx vite preview --port 4173 &   # renderers drive the stable build (the dev server reloads on edits)
 node scripts/record-bayarea-tour.mjs --preview    # quick 960x540 framing check
-npm run record:demo                               # the 2-minute demo with soundtrack -> renders/bayflyer-demo.mp4 (~30 min)
+npm run record:demo                               # the 3-minute demo with soundtrack -> renders/bayflyer-demo.mp4 (~40 min)
 npm run record:bayarea                            # Bay Area tour, 1920x1080 @ 30 fps, 73 s -> renders/ (~10 min)
 node scripts/lookdev.mjs <tag>                    # fixed reference stills for before/after comparisons
 node scripts/readme-shots.mjs                     # refresh the README's UI screenshots (Mac, iPhone, iPad)
@@ -387,6 +392,7 @@ With the stable build served on :4173:
 npm run smoke                    # headless Chrome: loads the Bay, flies, sunset/night/cockpit screenshots
 npm run check:crash              # dives into the Bay, verifies crash + recovery
 node scripts/soak.mjs            # continuous flight: reload resume, crash recovery, Esc pause, region jumps, End flight
+node scripts/update-check.mjs    # App Store update card: shows for a newer version, Later/Update, never in the browser
 node scripts/no-oit-check.mjs    # renders every weather preset without order-independent translucency (as on iPad 10th gen)
 node scripts/mac-check.mjs       # the Mac app (APP=desktop/release/mac-universal/BayFlyer.app for the packaged one)
 node scripts/launch-check.mjs    # launch screen on Mac, iPad and iPhone: live preview, destination, take off

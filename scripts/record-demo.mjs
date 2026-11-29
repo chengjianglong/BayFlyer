@@ -1,5 +1,5 @@
-// BayFlyer demo video: launch screen, flight, aircraft, cockpit, travel, regions, water & light,
-// time-lapse, stall horn, pause menu, iPhone & iPad, outro — with a soundtrack rendered from the
+// BayFlyer demo video: launch screen, flight, aircraft, cockpit, travel, any address, regions,
+// water & light, weather, time-lapse, challenges, Bay traffic, stall horn, pause menu, iPhone & iPad, outro — with a soundtrack rendered from the
 // flight itself by the game's own synth (engine, wind, stall horn, cockpit muffling, UI taps).
 //
 // Needs the stable build served on :4173 (npm run build && npx vite preview --port 4173) and ffmpeg.
@@ -216,7 +216,7 @@ await shot(page, 13.2, async (t) => {
   const tp = (t - cur.tapAt) / 0.45;
   await page.evaluate(([c, tap, tp, show]) => { window.demo.cursor(c.x, c.y, show, tp > 0 && tp < 0.3); window.demo.tap(tap.x, tap.y, tp); },
     [cur, cur.tapPos, tp, t < 12.6 ? clamp01(t / 0.5) : 0]);
-  await caption(page, "Plan your flight", "23 destinations · any time of day · live 3D preview", win(t, 0.6, 5.0));
+  await caption(page, "Plan your flight", "23 destinations or any address · time of day · weather · live 3D preview", win(t, 0.6, 5.0));
 }, { ambient: true });
 if (!tookOff) throw new Error("take off was not clicked");
 await page.waitForFunction(() => window.bayflyer.ready, { timeout: 30_000 });
@@ -288,6 +288,45 @@ await shot(page, 11, async (t, T) => {
   await fade(page, clamp01((t - (T - 0.3)) / 0.3));
 });
 
+// A6b Fly over any address: search in the travel menu, the autopilot flies there and circles it.
+console.log("\n  address");
+await page.evaluate(() => { window.bayflyer.autopilot = null; window.bayflyer.timeOfDay.hours = 15.8; });
+await teleport(page, [-122.468, 37.795, 380, 20], 75, 0.55, "chase", {});
+await warm(page, 20000);
+await page.keyboard.press("KeyM");
+await page.evaluate(() => {
+  document.querySelector("#travel-address input").value = "Palace of Fine Arts, San Francisco";
+  document.querySelector("#travel-address button[type=submit]").click();
+});
+await page.waitForFunction(() => document.querySelector("#travel-address .address-result"), { timeout: 30_000 });
+const result = await C("#travel-address .address-result");
+const curA = { x: W * 0.55, y: H * 0.8, clicked: new Set(), tapAt: -9, tapPos: { x: 0, y: 0 } };
+await shot(page, 4.2, async (t, T) => {
+  cursorMove(curA, t, { x: W * 0.55, y: H * 0.8 }, result, 1.0, 2.4, () => page.evaluate(() => window.demo.click("#travel-address .address-result")));
+  const tp = (t - curA.tapAt) / 0.45;
+  await page.evaluate(([c, tap, tp, show]) => { window.demo.cursor(c.x, c.y, show, tp > 0 && tp < 0.3); window.demo.tap(tap.x, tap.y, tp); },
+    [curA, curA.tapPos, tp, t > 0.6 && t < 2.9 ? 1 : 0]);
+  await caption(page, "Fly over any address", "Search any address or place, on the launch screen or in flight", win(t, 0.3, 4.0));
+  await fade(page, Math.max(clamp01(1 - t / 0.3), clamp01((t - (T - 0.3)) / 0.3)));
+});
+// Off camera: the address lookup samples the 3D tiles for a safe height (needs frames to stream).
+for (let i = 0; i < 120 && !(await page.evaluate(() => /Palace/.test(window.bayflyer.place?.label ?? ""))); i++) {
+  await page.evaluate(() => window.bayflyer.frame(0, 500));
+}
+await page.evaluate(() => {
+  const f = window.bayflyer, p = f.place;
+  // Join the circle south of it, heading east (counter-clockwise: the address on the left).
+  f.autopilot = null;
+  f.teleport({ name: "", lon: p.lon, lat: p.lat - 650 / 110574, heightMsl: p.altMsl, heading: 90 }, 60, 0.4);
+  f.setCameraMode("chase");
+});
+await warm(page, 25000);
+await shot(page, 9, async (t, T) => {
+  await caption(page, "Palace of Fine Arts", "The autopilot circles at a safe height · steer any time to take over", win(t, 0.5, 8.5));
+  await fade(page, Math.max(clamp01(1 - t / 0.3), clamp01((t - (T - 0.3)) / 0.3)));
+});
+await page.evaluate(() => document.getElementById("place-clear").click());
+
 // A7 Regions montage.
 console.log("\n  regions");
 const REGIONS = [
@@ -317,6 +356,19 @@ await shot(page, 7, async (t, T) => {
   await fade(page, Math.max(clamp01(1 - t / 0.3), clamp01((t - (T - 0.3)) / 0.3)));
 });
 
+// A8b Weather: the marine layer pouring through the Golden Gate.
+console.log("\n  weather");
+await page.evaluate(() => { window.bayflyer.weather.set("marine"); window.bayflyer.timeOfDay.hours = 15.4; });
+await teleport(page, [-122.525, 37.8095, 420, 72], 75, 0.55, "orbit", { heading: 72 });
+await page.evaluate(() => Object.assign(window.bayflyer.camera.orbit, { yaw: 160, pitch: 14, distance: 22, autoRotate: false }));
+await warm(page, 25000);
+await shot(page, 8, async (t, T) => {
+  await page.evaluate((k) => Object.assign(window.bayflyer.camera.orbit, { yaw: 160 + 25 * k }), ease(t / T));
+  await caption(page, "Weather", "Clear · hazy · overcast · the Golden Gate marine layer (F)", win(t, 0.4, 7.5));
+  await fade(page, Math.max(clamp01(1 - t / 0.3), clamp01((t - (T - 0.3)) / 0.3)));
+});
+await page.evaluate(() => window.bayflyer.weather.set("clear"));
+
 // A9 Golden hour to night.
 console.log("\n  time-lapse");
 await teleport(page, [-122.372, 37.791, 270, 236], 80, 0.65, "orbit", {});
@@ -331,6 +383,66 @@ await shot(page, 11, async (t, T) => {
   await caption(page, "The real sun", "Golden hour to night · nav lights and strobes", win(t, 0.4, 7));
   await fade(page, Math.max(clamp01(1 - t / 0.3), clamp01((t - (T - 0.3)) / 0.3)));
 });
+
+// A9b Challenges: Golden Gate Run, through the gate under the bridge.
+console.log("\n  challenge");
+await page.evaluate(() => { window.bayflyer.timeOfDay.hours = 16.4; window.bayflyer.startCourse("golden-gate-run"); });
+await page.waitForFunction(() => window.bayflyer.courses.status.total > 0, { timeout: 60_000 });
+await page.evaluate(() => {
+  const f = window.bayflyer;
+  f.teleport({ name: "", lon: -122.4858, lat: 37.8187, heightMsl: 40, heading: 78 }, 65, 0.55);
+  f.setCameraMode("chase");
+  const c = f.courses;
+  c.next = 2; // the gate under the bridge is next
+  c.prevPos = undefined;
+  c.paint();
+});
+await warm(page, 25000);
+await shot(page, 12, async (t, T) => {
+  await page.evaluate(() => {
+    // Pure pursuit of the next gate centre (geodetic latitude), as in scripts/check-courses.mjs.
+    const f = window.bayflyer, s = f.courses.status;
+    if (s.finished) return;
+    const g = f.courses.course.gates[s.next], t = f.courses.gates[s.next].center, p = f.state.position;
+    const e2 = 6.69437999014e-3, geo = (q) => [Math.atan2(q[1], q[0]), Math.atan2(q[2], Math.hypot(q[0], q[1]) * (1 - e2))];
+    const [lo, la] = geo(p), [tlo, tla] = geo(t);
+    const heading = (Math.atan2((tlo - lo) * Math.cos(la), tla - la) * 180 / Math.PI + 360) % 360;
+    f.autopilot = { heading, altitudeMsl: g.alt, throttle: 0.55, maxBankDeg: 65 };
+  });
+  await caption(page, "Challenges", "Timed ring courses · under the Golden Gate, around the Bay, up Napa Valley", win(t, 0.5, 11.5));
+  await fade(page, Math.max(clamp01(1 - t / 0.3), clamp01((t - (T - 0.3)) / 0.3)));
+});
+await page.evaluate(() => { window.bayflyer.courses.stop(); window.bayflyer.autopilot = null; });
+
+// A9c Bay traffic: alongside a container ship heading for the Golden Gate.
+console.log("\n  ships");
+const ship = await page.evaluate(() => {
+  const v = window.bayflyer.ships.vessels.find((v) => v.route.kind === "container-ship");
+  const m = v.model.modelMatrix;
+  return { x: m[12], y: m[13], z: m[14], fx: m[0], fy: m[1], fz: m[2] };
+});
+{
+  const e2 = 6.69437999014e-3, r = Math.PI / 180;
+  const lat = (Math.atan2(ship.z, Math.hypot(ship.x, ship.y) * (1 - e2)) * 180) / Math.PI;
+  const lon = (Math.atan2(ship.y, ship.x) * 180) / Math.PI;
+  const la = lat * r, lo = lon * r;
+  const east = [-Math.sin(lo), Math.cos(lo), 0];
+  const north = [-Math.sin(la) * Math.cos(lo), -Math.sin(la) * Math.sin(lo), Math.cos(la)];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const f = [ship.fx, ship.fy, ship.fz];
+  const hdg = Math.atan2(dot(f, east), dot(f, north));
+  const back = 700, side = 150;
+  const dN = -Math.cos(hdg) * back - Math.sin(hdg) * side, dE = -Math.sin(hdg) * back + Math.cos(hdg) * side;
+  const heading = ((hdg / r + 360) % 360) - 6;
+  await page.evaluate(() => (window.bayflyer.timeOfDay.hours = 16.0));
+  await teleport(page, [lon + dE / (111320 * Math.cos(la)), lat + dN / 111320, 90, heading], 50, 0.35, "chase", { heading, alt: 90, throttle: 0.35 });
+}
+await warm(page, 25000);
+await shot(page, 7, async (t, T) => {
+  await caption(page, "Bay traffic", "Ferries, container ships and sailboats · live ADS-B airliners", win(t, 0.4, 6.6));
+  await fade(page, Math.max(clamp01(1 - t / 0.3), clamp01((t - (T - 0.3)) / 0.3)));
+});
+await page.evaluate(() => { window.bayflyer.autopilot = null; });
 
 // A10 Stall horn and recovery (keyboard).
 console.log("\n  stall");
@@ -540,7 +652,7 @@ await page2.evaluate(() => {
 });
 await warm(page2);
 const OUTRO = `<img src="./icons/icon-512.png" alt=""><h1>BayFlyer</h1><div class="tag">Fly above the San Francisco Bay Area.</div>
-  <div class="small">Play in the browser, or as a native app on iPad &amp; iPhone<br>
+  <div class="small">Native apps for Mac, iPad &amp; iPhone, or play in the browser<br>
   <b>github.com/chengjianglong/BayFlyer</b><br>Developed by Chengjiang Long &middot; chengjianglong.com</div>`;
 await page2.evaluate((h) => window.demo.card(h, 0), OUTRO);
 await shot(page2, 8, async (t, T) => {
