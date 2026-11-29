@@ -1,4 +1,4 @@
-// Original high-wing, four-seat light aircraft ("FlyBay Trainer"). Design frame [f, l, u] in metres:
+// Original high-wing, four-seat light aircraft ("BayFlyer Trainer"). Design frame [f, l, u] in metres:
 // f forward, l left, u up; origin near the centre of gravity.
 import { MeshBuilder, add, airfoilRing, clamp, ellipsoid, lerp, loft, mul, norm, revolve, rotate, smoothstep, sub, teardrop } from "./mesh.mjs";
 

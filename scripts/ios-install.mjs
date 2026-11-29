@@ -1,4 +1,4 @@
-// Builds, signs, installs and launches FlyBay on a USB/Wi-Fi-connected iPhone or iPad.
+// Builds, signs, installs and launches BayFlyer on a USB/Wi-Fi-connected iPhone or iPad.
 // Usage: npm run ios:install [-- <device-udid>]   (needs the login keychain unlocked for codesign)
 import { execFileSync } from "node:child_process";
 
@@ -21,5 +21,5 @@ run("xcodebuild", [
   "-destination", `id=${udid}`, "-derivedDataPath", "build/ios", "-allowProvisioningUpdates", "-quiet", "build",
 ]);
 run("xcrun", ["devicectl", "device", "install", "app", "--device", udid, "build/ios/Build/Products/Release-iphoneos/App.app"]);
-run("xcrun", ["devicectl", "device", "process", "launch", "--device", udid, "com.chengjianglong.flybay"]);
-console.log("FlyBay installed and launched.");
+run("xcrun", ["devicectl", "device", "process", "launch", "--device", udid, "com.chengjianglong.bayflyer"]);
+console.log("BayFlyer installed and launched.");

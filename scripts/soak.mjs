@@ -18,9 +18,9 @@ page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const status = () =>
   page.evaluate(() => ({
-    flying: !!window.flybay?.ready && document.getElementById("start").hidden,
-    crashed: window.flybay?.crashed,
-    pos: window.flybay?.state.position.map((x) => Math.round(x)),
+    flying: !!window.bayflyer?.ready && document.getElementById("start").hidden,
+    crashed: window.bayflyer?.crashed,
+    pos: window.bayflyer?.state.position.map((x) => Math.round(x)),
     near: document.getElementById("hud-spawn")?.textContent,
     alt: document.getElementById("hud-alt")?.textContent,
     heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null,
@@ -36,7 +36,7 @@ await page.goto(base);
 // Wait until the game's script has initialised the start screen (it fills the destination list).
 await page.waitForFunction(() => document.getElementById("spawn-select").options.length > 0);
 await page.click("#start-button");
-await page.waitForFunction(() => window.flybay?.ready, { timeout: 120_000 });
+await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 120_000 });
 await sleep(3000);
 let s = await status();
 check(s.flying, `flight started near ${s.near}`);
@@ -45,7 +45,7 @@ check(s.flying, `flight started near ${s.near}`);
 await sleep(5000);
 const before = (await status()).pos;
 await page.reload();
-await page.waitForFunction(() => window.flybay?.ready, { timeout: 120_000 });
+await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 120_000 });
 await sleep(2000);
 s = await status();
 const moved = Math.hypot(...s.pos.map((x, i) => x - before[i]));
@@ -54,10 +54,10 @@ check(s.flying && moved < 1500, `reload resumed the flight (${Math.round(moved)}
 // 2) A crash recovers above the crash site instead of ending the flight or teleporting away.
 const crashFrom = s.pos;
 await page.keyboard.down("ArrowUp");
-await page.waitForFunction(() => window.flybay.crashed, { timeout: 60_000 }).catch(() => {});
+await page.waitForFunction(() => window.bayflyer.crashed, { timeout: 60_000 }).catch(() => {});
 await page.keyboard.up("ArrowUp");
 check((await status()).crashed, "dived into the Bay and crashed");
-await page.waitForFunction(() => !window.flybay.crashed, { timeout: 10_000 }).catch(() => {});
+await page.waitForFunction(() => !window.bayflyer.crashed, { timeout: 10_000 }).catch(() => {});
 await sleep(1500);
 s = await status();
 const fromCrash = Math.hypot(...s.pos.map((x, i) => x - crashFrom[i]));
@@ -93,7 +93,7 @@ await sleep(300);
 const p0 = (await status()).pos;
 await sleep(2000);
 const p1 = (await status()).pos;
-const pausedOk = (await page.evaluate(() => window.flybay.paused)) && Math.hypot(...p1.map((x, i) => x - p0[i])) < 1;
+const pausedOk = (await page.evaluate(() => window.bayflyer.paused)) && Math.hypot(...p1.map((x, i) => x - p0[i])) < 1;
 await page.keyboard.press("Escape");
 await sleep(1500);
 const p2 = (await status()).pos;
@@ -107,7 +107,7 @@ await page.waitForSelector("#pause-end-yes", { visible: true });
 await page.click("#pause-end-yes");
 await page.waitForSelector("#start-button");
 await sleep(1500);
-const ended = await page.evaluate(() => !document.getElementById("start").hidden && !window.flybay);
+const ended = await page.evaluate(() => !document.getElementById("start").hidden && !window.bayflyer);
 check(ended, "End flight returns to the start screen without resuming");
 
 console.log(errors.length ? `Page errors (${errors.length}):\n${[...new Set(errors)].slice(0, 10).join("\n")}` : "No page errors.");

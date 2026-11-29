@@ -1,3 +1,4 @@
+import "./migrateStorage";
 import * as Cesium from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
 
@@ -25,7 +26,7 @@ import { type Vec3, add, deg, dot, normalize, scale } from "./vec";
 const MS_TO_KT = 1.943844;
 const M_TO_FT = 3.28084;
 const RESPAWN_DELAY_S = 2;
-const TOKEN_KEY = "flybay.ionToken";
+const TOKEN_KEY = "bayflyer.ionToken";
 
 const params = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -437,7 +438,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
 
   // Hooks for automated checks and the browser console.
   Object.assign(window, {
-    flybay: {
+    bayflyer: {
       viewer,
       tileset,
       timeOfDay,

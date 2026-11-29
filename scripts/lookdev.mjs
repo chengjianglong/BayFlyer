@@ -26,20 +26,20 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 await page.goto(`http://localhost:5173/?autostart&record${process.env.QUERY ? "&" + process.env.QUERY : ""}`);
-await page.waitForFunction(() => window.flybay?.ready, { timeout: 120_000 });
+await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 120_000 });
 for (const v of VIEWS) {
   await page.evaluate((v) => {
-    const f = window.flybay;
+    const f = window.bayflyer;
     f.timeOfDay.hours = v.time;
     f.teleport({ name: v.name, lon: v.lon, lat: v.lat, heightMsl: v.alt, heading: v.heading }, 70, 0.55);
     f.autopilot = { heading: v.heading, altitudeMsl: v.alt, throttle: 0.55 };
     f.setCameraMode(v.camera);
     if (v.orbit) Object.assign(f.camera.orbit, { yaw: v.orbit[0], pitch: v.orbit[1], distance: v.orbit[2], autoRotate: false });
   }, v);
-  await page.evaluate(() => window.flybay.frame(0, 30000));
+  await page.evaluate(() => window.bayflyer.frame(0, 30000));
   // A second of flight so the chase camera settles, then a fully streamed frame.
-  for (let i = 0; i < 30; i++) await page.evaluate(() => window.flybay.frame(1 / 30, 200));
-  await page.evaluate(() => window.flybay.frame(0, 15000));
+  for (let i = 0; i < 30; i++) await page.evaluate(() => window.bayflyer.frame(1 / 30, 200));
+  await page.evaluate(() => window.bayflyer.frame(0, 15000));
   await page.screenshot({ path: `test-output/lookdev/${tag}-${v.name}.jpg`, type: "jpeg", quality: 92 });
 }
 console.log(errors.length ? `ERRORS:\n${errors.join("\n")}` : `Rendered ${VIEWS.length} views as "${tag}".`);

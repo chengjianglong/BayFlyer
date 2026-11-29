@@ -1,5 +1,5 @@
 // Renders the flight synth offline through a scripted 16 s flight and analyses it.
-// Output: renders/flybay-audio-sample.wav (+ .m4a). Usage: dev server running, then node scripts/audio-sample.mjs
+// Output: renders/bayflyer-audio-sample.wav (+ .m4a). Usage: dev server running, then node scripts/audio-sample.mjs
 import puppeteer from "puppeteer-core";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -70,7 +70,7 @@ const result = await page.evaluate(async () => {
   return { wav: btoa(bin), analysis, peak: +peak.toFixed(3) };
 });
 await browser.close();
-writeFileSync("renders/flybay-audio-sample.wav", Buffer.from(result.wav, "base64"));
-execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", "renders/flybay-audio-sample.wav", "-c:a", "aac", "-b:a", "160k", "renders/flybay-audio-sample.m4a"]);
+writeFileSync("renders/bayflyer-audio-sample.wav", Buffer.from(result.wav, "base64"));
+execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", "renders/bayflyer-audio-sample.wav", "-c:a", "aac", "-b:a", "160k", "renders/bayflyer-audio-sample.m4a"]);
 console.log("peak", result.peak);
 console.table(result.analysis);

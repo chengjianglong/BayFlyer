@@ -23,7 +23,7 @@ export interface AudioFrame {
   time: number; // seconds, for the horn's pulse
 }
 
-const MUTE_KEY = "flybay.muted";
+const MUTE_KEY = "bayflyer.muted";
 const VOLUME = 0.7;
 
 export class FlightSynth {

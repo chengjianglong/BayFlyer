@@ -27,7 +27,7 @@ for (const name of DEVICES) {
   await page.waitForFunction(() => document.getElementById("spawn-select").options.length > 0);
   await page.screenshot({ path: `test-output/mobile/${tag}-0-start.png` });
   await page.tap("#start-button");
-  await page.waitForFunction(() => window.flybay?.ready, null, { timeout: 120_000 });
+  await page.waitForFunction(() => window.bayflyer?.ready, null, { timeout: 120_000 });
   await page.waitForTimeout(6000);
 
   // First flight: the "How to fly" card explains the touch controls, and the game waits for it.
@@ -36,7 +36,7 @@ for (const name of DEVICES) {
   await page.tap("#touch-help-close");
   check(await page.evaluate(() => document.getElementById("touch-help").hidden), "Got it closes the card");
 
-  const q = await page.evaluate(() => window.flybay.quality);
+  const q = await page.evaluate(() => window.bayflyer.quality);
   check(q.touch, `touch UI on (${q.device} profile: SSE ${q.maximumScreenSpaceError}, cache ${q.cacheMB} MB, MSAA ${q.msaaSamples})`);
   const visible = await page.evaluate(() => ({
     controls: !document.getElementById("touch-controls").hidden,
@@ -66,7 +66,7 @@ for (const name of DEVICES) {
   }, { cx, cy, r: stick.width / 2 });
   await page.waitForTimeout(500);
   const banked = await page.evaluate(() => {
-    const s = window.flybay.state;
+    const s = window.bayflyer.state;
     const sky = s.position.map((x) => x / Math.hypot(...s.position));
     const right = [s.forward[1] * s.up[2] - s.forward[2] * s.up[1], s.forward[2] * s.up[0] - s.forward[0] * s.up[2], s.forward[0] * s.up[1] - s.forward[1] * s.up[0]];
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -81,7 +81,7 @@ for (const name of DEVICES) {
   // Pull back to climb, let go, and the nose levels itself.
   const pitch = () =>
     page.evaluate(() => {
-      const s = window.flybay.state;
+      const s = window.bayflyer.state;
       const sky = s.position.map((x) => x / Math.hypot(...s.position));
       return (Math.asin(s.forward[0] * sky[0] + s.forward[1] * sky[1] + s.forward[2] * sky[2]) * 180) / Math.PI;
     });
@@ -126,10 +126,10 @@ for (const name of DEVICES) {
 
   // Buttons: camera cycles, MAP opens the travel menu.
   await page.tap('[data-action="camera"]');
-  check((await page.evaluate(() => window.flybay.camera.mode)) === "cockpit", "CAM switches to the cockpit view");
+  check((await page.evaluate(() => window.bayflyer.camera.mode)) === "cockpit", "CAM switches to the cockpit view");
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `test-output/mobile/${tag}-3-cockpit.png` });
-  const throttle = await page.evaluate(() => window.flybay.state.throttle);
+  const throttle = await page.evaluate(() => window.bayflyer.state.throttle);
   check(throttle > 0.85, `throttle lever drives the throttle (${Math.round(throttle * 100)}%)`);
   await page.tap('[data-action="camera"]');
   await page.tap('[data-action="camera"]');
@@ -146,17 +146,17 @@ for (const name of DEVICES) {
   await page.keyboard.up("KeyC");
   const kb = await page.evaluate(() => ({
     guide: getComputedStyle(document.getElementById("help")).display !== "none",
-    mode: window.flybay.camera.mode,
+    mode: window.bayflyer.camera.mode,
   }));
   check(kb.guide, "a hardware keyboard shows the key guide, as on a Mac");
 
   // Stop flying any time: pause freezes the aircraft; Resume continues; End flight asks once.
-  const pos = () => page.evaluate(() => window.flybay.state.position);
+  const pos = () => page.evaluate(() => window.bayflyer.state.position);
   await page.tap('[data-action="pause"]');
   const a = await pos();
   await page.waitForTimeout(1500);
   const b = await pos();
-  check((await page.evaluate(() => window.flybay.paused)) && Math.hypot(...b.map((x, i) => x - a[i])) < 1, "pause button stops the flight");
+  check((await page.evaluate(() => window.bayflyer.paused)) && Math.hypot(...b.map((x, i) => x - a[i])) < 1, "pause button stops the flight");
   await page.screenshot({ path: `test-output/mobile/${tag}-6-paused.png` });
   await page.tap("#pause-end");
   check(await page.isVisible("#pause-end-yes"), "End flight asks for confirmation");
@@ -164,12 +164,12 @@ for (const name of DEVICES) {
   await page.tap("#pause-end-no");
   await page.waitForTimeout(1200);
   const c = await pos();
-  check(!(await page.evaluate(() => window.flybay.paused)) && Math.hypot(...c.map((x, i) => x - b[i])) > 20, "Keep flying resumes the flight");
+  check(!(await page.evaluate(() => window.bayflyer.paused)) && Math.hypot(...c.map((x, i) => x - b[i])) > 20, "Keep flying resumes the flight");
   await page.tap('[data-action="pause"]');
   await page.tap("#pause-end");
   await page.tap("#pause-end-yes");
-  await page.waitForFunction(() => !document.getElementById("start").hidden && !window.flybay, null, { timeout: 15000 }).catch(() => {});
-  check(await page.evaluate(() => !document.getElementById("start").hidden && !window.flybay), "End flight returns to the start screen");
+  await page.waitForFunction(() => !document.getElementById("start").hidden && !window.bayflyer, null, { timeout: 15000 }).catch(() => {});
+  check(await page.evaluate(() => !document.getElementById("start").hidden && !window.bayflyer), "End flight returns to the start screen");
 
   // Dropped map-tile downloads ("Failed to load resource") are network noise, not game errors.
   const net = errors.filter((e) => e.startsWith("Failed to load resource"));

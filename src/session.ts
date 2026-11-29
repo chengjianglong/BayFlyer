@@ -17,7 +17,7 @@ export interface SavedFlight {
   savedAt: number;
 }
 
-const KEY = "flybay.flight";
+const KEY = "bayflyer.flight";
 /** Older saves are ignored: the player has clearly moved on. */
 const MAX_AGE_MS = 30 * 60 * 1000;
 

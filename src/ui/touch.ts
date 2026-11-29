@@ -139,7 +139,7 @@ export class TouchControls {
     // First flight on this device: explain the controls once.
     let seen = false;
     try {
-      seen = localStorage.getItem("flybay.touchHelpSeen") === "1";
+      seen = localStorage.getItem("bayflyer.touchHelpSeen") === "1";
     } catch {
       /* ignore */
     }
@@ -164,7 +164,7 @@ export class TouchControls {
     this.helpOpen = false;
     this.onHelpToggle(false);
     try {
-      localStorage.setItem("flybay.touchHelpSeen", "1");
+      localStorage.setItem("bayflyer.touchHelpSeen", "1");
     } catch {
       /* ignore */
     }

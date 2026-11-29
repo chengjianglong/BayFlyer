@@ -1,7 +1,7 @@
 {
-  "name": "FlyBay — fly over the San Francisco Bay Area",
-  "short_name": "FlyBay",
-  "description": "Photorealistic flight over the real San Francisco Bay Area, using Google Photorealistic 3D Tiles.",
+  "name": "BayFlyer — Fly above the San Francisco Bay Area.",
+  "short_name": "BayFlyer",
+  "description": "Fly above the San Francisco Bay Area. Photorealistic flight with Google Photorealistic 3D Tiles.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

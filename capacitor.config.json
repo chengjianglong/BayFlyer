@@ -1,6 +1,6 @@
 {
-  "appId": "com.chengjianglong.flybay",
-  "appName": "FlyBay",
+  "appId": "com.chengjianglong.bayflyer",
+  "appName": "BayFlyer",
   "webDir": "dist",
   "backgroundColor": "#05080c",
   "ios": {

@@ -15,7 +15,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 await page.goto(`http://localhost:5173/?autostart&camera=orbit&spawn=${spawn}&time=${time}`);
-await page.waitForFunction(() => window.flybay?.ready, { timeout: 90_000 });
+await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 90_000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await sleep(6000);
 if (process.env.HIDE_HUD) {
@@ -29,12 +29,12 @@ const views = [
   ["below", 120, -18, 10],
 ];
 for (const [name, yaw, pitch, distance] of views) {
-  await page.evaluate((o) => Object.assign(window.flybay.camera.orbit, o, { autoRotate: false }), { yaw, pitch, distance });
+  await page.evaluate((o) => Object.assign(window.bayflyer.camera.orbit, o, { autoRotate: false }), { yaw, pitch, distance });
   await sleep(1500);
   await page.screenshot({ path: `test-output/aircraft-${name}-${time}.png` });
 }
 // Exercise the control surfaces: hold right roll + pitch up and photograph from behind.
-await page.evaluate(() => Object.assign(window.flybay.camera.orbit, { yaw: 180, pitch: 15, distance: 13 }));
+await page.evaluate(() => Object.assign(window.bayflyer.camera.orbit, { yaw: 180, pitch: 15, distance: 13 }));
 await page.keyboard.down("ArrowRight");
 await page.keyboard.down("ArrowDown");
 await sleep(250);

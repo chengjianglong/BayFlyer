@@ -1,4 +1,4 @@
-// Renders a cinematic tour of the whole Bay Area to renders/flybay-bayarea-tour.mp4.
+// Renders a cinematic tour of the whole Bay Area to renders/bayflyer-bayarea-tour.mp4.
 // Needs the dev server (npm run dev) and ffmpeg. Usage: node scripts/record-bayarea-tour.mjs [--preview]
 //   --preview renders every 6th frame at 960x540 for a quick look at framing.
 import puppeteer from "puppeteer-core";
@@ -10,7 +10,7 @@ const FPS = 30;
 const STRIDE = preview ? 6 : 1;
 const [W, H] = preview ? [960, 540] : [1920, 1080];
 const framesDir = `renders/bayarea-frames${preview ? "-preview" : ""}`;
-const out = `renders/flybay-bayarea-tour${preview ? "-preview" : ""}.mp4`;
+const out = `renders/bayflyer-bayarea-tour${preview ? "-preview" : ""}.mp4`;
 rmSync(framesDir, { recursive: true, force: true });
 mkdirSync(framesDir, { recursive: true });
 
@@ -50,8 +50,8 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 await page.goto("http://localhost:5173/?autostart&record&time=15.6");
-await page.waitForFunction(() => window.flybay?.ready, { timeout: 120_000 });
-await page.evaluate(() => window.flybay.showMinimap(true));
+await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 120_000 });
+await page.evaluate(() => window.bayflyer.showMinimap(true));
 const points = await page.evaluate(async () => (await import("/src/geo.ts")).SPAWN_POINTS);
 
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -73,7 +73,7 @@ for (const shot of SHOTS) {
   };
   await page.evaluate(
     (shot, start) => {
-      const f = window.flybay;
+      const f = window.bayflyer;
       f.timeOfDay.hours = shot.time;
       f.teleport(start, shot.speed, shot.throttle);
       f.autopilot = { heading: shot.autopilotHeading ?? start.heading, altitudeMsl: start.heightMsl, throttle: shot.throttle, maxBankDeg: 20 };
@@ -89,7 +89,7 @@ for (const shot of SHOTS) {
     start,
   );
   // Let the new location stream in fully before the shot's first frame.
-  await page.evaluate(() => window.flybay.frame(0, 30000));
+  await page.evaluate(() => window.bayflyer.frame(0, 30000));
 
   const n = Math.round(shot.seconds * FPS);
   for (let i = 0; i < n; i += STRIDE) {
@@ -98,7 +98,7 @@ for (const shot of SHOTS) {
     const s = smooth(t / T);
     await page.evaluate(
       (shot, t, T, s) => {
-        const f = window.flybay;
+        const f = window.bayflyer;
         if (shot.orbit) {
           const [a, b] = [shot.orbit.from, shot.orbit.to];
           Object.assign(f.camera.orbit, { yaw: a[0] + (b[0] - a[0]) * s, pitch: a[1] + (b[1] - a[1]) * s, distance: a[2] + (b[2] - a[2]) * s });
@@ -117,7 +117,7 @@ for (const shot of SHOTS) {
       },
       shot, t, T, s,
     );
-    await page.evaluate((dt) => window.flybay.frame(dt, 2500), STRIDE / FPS);
+    await page.evaluate((dt) => window.bayflyer.frame(dt, 2500), STRIDE / FPS);
     await page.screenshot({ path: `${framesDir}/f${String(index).padStart(5, "0")}.jpg`, type: "jpeg", quality: 93 });
     index++;
     if (index % 60 === 0 || index === total) {
@@ -125,7 +125,7 @@ for (const shot of SHOTS) {
       console.log(`${shot.caption[0]}: frame ${index}/${total}, ${rate.toFixed(2)} s/frame, ~${Math.round(((total - index) * rate) / 60)} min left`);
     }
   }
-  if (await page.evaluate(() => window.flybay.crashed)) console.log(`WARNING: crashed during "${shot.caption[0]}"`);
+  if (await page.evaluate(() => window.bayflyer.crashed)) console.log(`WARNING: crashed during "${shot.caption[0]}"`);
 }
 await browser.close();
 if (errors.length) console.log(`Page errors:\n${errors.join("\n")}`);

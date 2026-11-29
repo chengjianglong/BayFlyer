@@ -16,7 +16,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 await page.goto("http://localhost:5173/?autostart&time=15.5");
-await page.waitForFunction(() => window.flybay?.ready, { timeout: 120_000 });
+await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 120_000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Travel menu screenshot.
@@ -35,11 +35,11 @@ for (const [i, p] of points.entries()) {
   // Let tiles stream in (the plane keeps flying meanwhile).
   const t0 = Date.now();
   await sleep(1500);
-  await page.waitForFunction(() => window.flybay.tileset.tilesLoaded, { timeout: 25_000 }).catch(() => {});
+  await page.waitForFunction(() => window.bayflyer.tileset.tilesLoaded, { timeout: 25_000 }).catch(() => {});
   await sleep(1500);
   const info = await page.evaluate(() => ({
     hud: [...document.querySelectorAll(".readout b")].map((b) => b.textContent).join(" | "),
-    crashed: window.flybay.crashed,
+    crashed: window.bayflyer.crashed,
   }));
   const file = `test-output/regions/${String(i).padStart(2, "0")}-${p.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.png`;
   await page.screenshot({ path: file });

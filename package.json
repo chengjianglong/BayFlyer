@@ -1,9 +1,9 @@
 {
-  "name": "flybay",
+  "name": "bayflyer",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Photorealistic arcade flight over the San Francisco Bay, in the browser",
+  "description": "BayFlyer: Fly above the San Francisco Bay Area.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

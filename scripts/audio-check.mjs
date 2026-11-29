@@ -16,19 +16,19 @@ async function run(label, page, { tap, key }) {
   await page.goto(base);
   await page.waitForFunction(() => document.getElementById("spawn-select").options.length > 0);
   await tap("#start-button");
-  await page.waitForFunction(() => window.flybay?.ready);
+  await page.waitForFunction(() => window.bayflyer?.ready);
   await page.evaluate(() => {
-    try { localStorage.setItem("flybay.touchHelpSeen", "1"); } catch {}
+    try { localStorage.setItem("bayflyer.touchHelpSeen", "1"); } catch {}
     document.getElementById("touch-help").hidden = true;
   });
   await page.evaluate(() => document.getElementById("touch-help-close")?.click());
   await sleep(1500);
-  const dbg = () => page.evaluate(() => ({ running: window.flybay.audio.running, ...window.flybay.audio.synth?.debug() }));
+  const dbg = () => page.evaluate(() => ({ running: window.bayflyer.audio.running, ...window.bayflyer.audio.synth?.debug() }));
   let d = await dbg();
   check(d.running && d.master > 0.3, `audio started by the Take-off tap (master ${d.master.toFixed(2)})`);
   const idle = d;
   // Full throttle via the flight state, then let the engine spool up.
-  await page.evaluate(() => { window.flybay.state.throttle = 1; });
+  await page.evaluate(() => { window.bayflyer.state.throttle = 1; });
   await sleep(4000);
   d = await dbg();
   check(d.engineHz > idle.engineHz + 5 && d.engineGain > idle.engineGain, `engine pitch and level rise with throttle (${idle.engineHz.toFixed(0)} -> ${d.engineHz.toFixed(0)} Hz)`);
@@ -46,7 +46,7 @@ async function run(label, page, { tap, key }) {
   await sleep(1500);
   check((await dbg()).master < 0.02, "U mutes");
   await page.reload();
-  await page.waitForFunction(() => window.flybay?.ready);
+  await page.waitForFunction(() => window.bayflyer?.ready);
   await key("KeyW"); // a key press restarts audio after a reload
   await sleep(1500);
   d = await dbg();
@@ -73,7 +73,7 @@ await run("WebKit (iPad)", wp, { tap: (s) => wp.tap(s), key: (k) => wp.keyboard.
 // Touch SND button toggles sound too.
 await wp.tap('[data-action="sound"]');
 await sleep(1200);
-const muted = await wp.evaluate(() => window.flybay.audio.muted && document.querySelector('[data-action="sound"]').classList.contains("off"));
+const muted = await wp.evaluate(() => window.bayflyer.audio.muted && document.querySelector('[data-action="sound"]').classList.contains("off"));
 check(muted, "iPad SND button mutes (button shown struck through)");
 await wp.tap('[data-action="sound"]');
 await wk.close();

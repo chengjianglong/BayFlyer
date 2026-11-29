@@ -1,19 +1,20 @@
-# FlyBay
+# BayFlyer
 
-**Fly anywhere over the real San Francisco Bay Area, in your browser.**
+**Fly above the San Francisco Bay Area.**
+In your browser, or as an app on iPad and iPhone.
 Every city, bridge, vineyard, and ridge from Point Reyes to San Jose is Google Photorealistic 3D Tiles (photogrammetry), streamed live through CesiumJS.
 The sun follows the real time of day.
 The aircraft is an original, fully detailed light plane, generated in code.
 
-![FlyBay: a light aircraft over the Golden Gate](docs/media/hero.jpg)
+![BayFlyer: a light aircraft over the Golden Gate](docs/media/hero.jpg)
 
 ## Watch
 
-<a href="docs/media/flybay-bayarea-tour-720p.mp4">
+<a href="docs/media/bayflyer-bayarea-tour-720p.mp4">
   <img src="docs/media/teaser.gif" alt="Teaser: Golden Gate Bridge, Point Reyes, Mt. Diablo, dusk over the Bay" width="720">
 </a>
 
-▶ **[Watch the 73-second Bay Area tour (720p MP4)](docs/media/flybay-bayarea-tour-720p.mp4)**. It visits the Golden Gate, downtown SF (cockpit view), Napa Valley, Point Reyes, Mt. Diablo, Silicon Valley, San Jose and Half Moon Bay, then the Bay Bridge at sunset and dusk.
+▶ **[Watch the 73-second Bay Area tour (720p MP4)](docs/media/bayflyer-bayarea-tour-720p.mp4)**. It visits the Golden Gate, downtown SF (cockpit view), Napa Valley, Point Reyes, Mt. Diablo, Silicon Valley, San Jose and Half Moon Bay, then the Bay Bridge at sunset and dusk.
 The game rendered this video itself with `npm run record:bayarea` (see [Making videos](#making-videos)).
 
 ## Gallery
@@ -33,7 +34,7 @@ The game rendered this video itself with `npm run record:bayarea` (see [Making v
 
 ## Photographic rendering
 
-Google's photogrammetry is unlit, and its water is a flat texture, so FlyBay adds its own lighting on top (`src/env/look.ts`):
+Google's photogrammetry is unlit, and its water is a flat texture, so BayFlyer adds its own lighting on top (`src/env/look.ts`):
 
 - **Water.** The shader finds water by its height (sea level), flatness, and colour. It then shades it with multi-octave wind chop, a Fresnel reflection of the sky, and a sun glint that spreads into a sheen with distance.
 - **Aerial perspective.** Haze builds up with distance and warms toward a low sun.
@@ -53,7 +54,7 @@ All sound is synthesized live with the Web Audio API, so there are no audio file
 - **Cockpit view.** The cabin muffles the outside and brings the engine closer.
 - **Muting.** Sound goes quiet when paused. Mute with **U**, the iPad **SND** button, or the pause menu; your choice is remembered.
 
-🔊 **[Listen to a 16-second sample](docs/media/flybay-audio-sample.m4a)**: idle → full throttle → fast dive → cockpit → stall horn → crash. It was rendered offline by `node scripts/audio-sample.mjs`, which also measures each phase.
+🔊 **[Listen to a 16-second sample](docs/media/bayflyer-audio-sample.m4a)**: idle → full throttle → fast dive → cockpit → stall horn → crash. It was rendered offline by `node scripts/audio-sample.mjs`, which also measures each phase.
 
 ## The whole Bay Area
 
@@ -87,13 +88,13 @@ Each start altitude is checked against the real 3D terrain ahead: `node scripts/
 
 ## Play on iPhone & iPad
 
-FlyBay runs in Safari on iPhone and iPad, with touch controls. You can also add it to the Home Screen, where it launches full screen like an app.
+BayFlyer runs in Safari on iPhone and iPad, with touch controls. You can also add it to the Home Screen, where it launches full screen like an app.
 
 <table>
   <tr>
-    <td width="40%"><img src="docs/media/mobile/iphone-landscape.jpg" alt="FlyBay on iPhone, landscape"><br><sub><b>iPhone.</b> Virtual stick, throttle lever, and a compact HUD and minimap.</sub></td>
-    <td width="40%"><img src="docs/media/mobile/ipad-napa.jpg" alt="FlyBay on iPad over Napa Valley"><br><sub><b>iPad.</b> Over Napa Valley.</sub></td>
-    <td width="20%"><img src="docs/media/mobile/iphone-portrait.jpg" alt="FlyBay on iPhone, portrait"><br><sub>Portrait works too.</sub></td>
+    <td width="40%"><img src="docs/media/mobile/iphone-landscape.jpg" alt="BayFlyer on iPhone, landscape"><br><sub><b>iPhone.</b> Virtual stick, throttle lever, and a compact HUD and minimap.</sub></td>
+    <td width="40%"><img src="docs/media/mobile/ipad-napa.jpg" alt="BayFlyer on iPad over Napa Valley"><br><sub><b>iPad.</b> Over Napa Valley.</sub></td>
+    <td width="20%"><img src="docs/media/mobile/iphone-portrait.jpg" alt="BayFlyer on iPhone, portrait"><br><sub>Portrait works too.</sub></td>
   </tr>
 </table>
 
@@ -221,8 +222,8 @@ Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (glob
 ```sh
 npm run dev &                             # the renderer drives the running game
 node scripts/record-video.mjs --preview   # quick 960x540 framing check (~1 min)
-npm run record:video                      # SF tour, 1920x1080 @ 30 fps -> renders/flybay-tour.mp4 (~6 min)
-npm run record:bayarea                    # Bay Area tour, 73 s -> renders/flybay-bayarea-tour.mp4 (~10 min)
+npm run record:video                      # SF tour, 1920x1080 @ 30 fps -> renders/bayflyer-tour.mp4 (~6 min)
+npm run record:bayarea                    # Bay Area tour, 73 s -> renders/bayflyer-bayarea-tour.mp4 (~10 min)
 node scripts/lookdev.mjs <tag>            # fixed reference stills for before/after comparisons
 ```
 
@@ -232,7 +233,7 @@ Recording mode (`?record`) stops the real-time loop. The script then steps the s
 
 ```sh
 npm test                 # flight model, autopilot, geography unit tests
-npm run build:aircraft   # regenerate public/models/flybay-trainer.glb after editing scripts/aircraft/
+npm run build:aircraft   # regenerate public/models/bayflyer-trainer.glb after editing scripts/aircraft/
 npm run dev &            # then, with the dev server up:
 npm run smoke            # headless Chrome: loads the Bay, flies, sunset/night/cockpit screenshots -> test-output/
 npm run check:crash      # dives into the Bay, verifies crash + respawn

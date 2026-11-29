@@ -1,4 +1,4 @@
-// Generates public/models/flybay-trainer.glb (an original aircraft design) and its animation spec.
+// Generates public/models/bayflyer-trainer.glb (an original aircraft design) and its animation spec.
 // Run: node scripts/aircraft/build.mjs
 import { Document, NodeIO } from "@gltf-transform/core";
 import { KHRMaterialsClearcoat, KHRMaterialsEmissiveStrength, KHRMaterialsUnlit } from "@gltf-transform/extensions";
@@ -9,7 +9,7 @@ import { fuselageTextures, panelTexture, propDiscTexture } from "./textures.mjs"
 
 
 const OUT_DIR = "public/models";
-const GLB = `${OUT_DIR}/flybay-trainer.glb`;
+const GLB = `${OUT_DIR}/bayflyer-trainer.glb`;
 const SPEC = "src/flight/aircraftSpec.json";
 
 // Design frame [f, l, u] -> glTF [x = left, y = up, z = forward] (a cyclic permutation: handedness kept).
@@ -224,7 +224,7 @@ await new NodeIO().registerExtensions([KHRMaterialsClearcoat, KHRMaterialsEmissi
 // and the glTF-local hinge axes for node animation.
 const body = ([f, l, u]) => [f, l, u];
 const spec = {
-  model: "models/flybay-trainer.glb",
+  model: "models/bayflyer-trainer.glb",
   lengthM: 8.0,
   pilotEye: [0.16, 0.29, 0.68],
   wingspanM: 11.0,

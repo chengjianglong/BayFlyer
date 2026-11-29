@@ -10,11 +10,11 @@ const browser = await puppeteer.launch({
 });
 const page = await browser.newPage();
 await page.goto("http://localhost:5173/?autostart");
-await page.waitForFunction(() => window.flybay?.ready, { timeout: 120_000 });
+await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 120_000 });
 const points = await page.evaluate(async () => (await import("/src/geo.ts")).SPAWN_POINTS);
 let bad = 0;
 for (const p of points) {
-  const profile = await page.evaluate((p) => window.flybay.terrainProfile(p.lon, p.lat, p.heading, 4000, 200), p);
+  const profile = await page.evaluate((p) => window.bayflyer.terrainProfile(p.lon, p.lat, p.heading, 4000, 200), p);
   const known = profile.filter((h) => h !== null);
   const peak = known.length ? Math.max(...known) : NaN;
   const clearance = p.heightMsl - peak;

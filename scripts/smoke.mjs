@@ -21,15 +21,15 @@ page.on("console", (m) => m.type() === "error" && errors.push(`console: ${m.text
 
 const spawn = process.env.SPAWN ?? "0";
 await page.goto(`${base}?autostart&spawn=${spawn}&time=14.5`, { waitUntil: "domcontentloaded" });
-await page.waitForFunction(() => window.flybay?.ready, { timeout: 90_000 });
+await page.waitForFunction(() => window.bayflyer?.ready, { timeout: 90_000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await sleep(10_000); // let tiles refine
 
 const snap = async (name) => {
   await page.screenshot({ path: `${out}/${name}.png` });
   const s = await page.evaluate(() => ({
-    crashed: window.flybay.crashed,
-    speed: window.flybay.state.speed.toFixed(1),
+    crashed: window.bayflyer.crashed,
+    speed: window.bayflyer.state.speed.toFixed(1),
     hud: [...document.querySelectorAll(".readout b")].map((b) => b.textContent).join(" | "),
     warning: document.getElementById("hud-warning").textContent,
   }));
