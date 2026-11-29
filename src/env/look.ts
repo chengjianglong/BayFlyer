@@ -99,7 +99,10 @@ export class PhotoLook {
           float flatness = smoothstep(0.985, 0.998, abs(dot(n, upEC)));
           float level = smoothstep(9.0, 4.0, msl) * smoothstep(-14.0, -8.0, msl);
           float blueish = smoothstep(-0.01, 0.04, color.b - color.r) * smoothstep(-0.06, 0.0, color.b - color.g * 0.8);
-          float waterMask = level * flatness * blueish * u_water;
+          // Offshore, Google's tiles show the seafloor (tens of metres down, tinted lavender), not a
+          // sea surface: anything clearly below sea level is under water, whatever its shape or colour.
+          float submerged = smoothstep(-2.0, -6.0, msl);
+          float waterMask = max(level * flatness * blueish, submerged) * u_water;
 
           vec3 land = color * tint;
           vec3 result = land;
@@ -115,6 +118,10 @@ export class PhotoLook {
             float fresnel = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
             vec3 refl = reflect(viewDir, nW);
             vec3 skyRefl = skyColor(refl, upEC, sunEC);
+            // Real water reflects a slightly desaturated sky (spray, ripples); this also keeps saturated
+            // blue from drifting toward purple under the filmic tone curve.
+            float skyLuma = dot(skyRefl, vec3(0.2126, 0.7152, 0.0722));
+            skyRefl = mix(vec3(skyLuma), skyRefl, 0.7) * vec3(0.94, 1.0, 1.0);
 
             // Sun glint: sharp nearby, spreading into a broad sheen with distance (unresolved waves
             // act like roughness). Only when the sun is up.
@@ -128,8 +135,8 @@ export class PhotoLook {
             // but not its patchwork of capture dates and exposures.
             float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
             vec3 chroma = color / max(luma, 1e-3);
-            vec3 deep = vec3(0.018, 0.042, 0.052);
-            vec3 body = mix(deep, deep * chroma * 0.9 * (0.7 + 0.6 * clamp(luma / 0.1, 0.0, 1.5)), 0.25) * tint;
+            vec3 deep = vec3(0.014, 0.046, 0.05); // blue-green, like the Bay and the open Pacific
+            vec3 body = mix(deep, deep * chroma * 0.9 * (0.7 + 0.6 * clamp(luma / 0.1, 0.0, 1.5)), 0.25 * (1.0 - submerged)) * tint;
             vec3 water = mix(body, skyRefl, fresnel) + u_sunColor * glint;
             result = mix(land, water, waterMask);
           }

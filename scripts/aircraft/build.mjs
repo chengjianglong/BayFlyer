@@ -2,8 +2,9 @@
 // Run: node scripts/aircraft/build.mjs
 import { Document, NodeIO } from "@gltf-transform/core";
 import { KHRMaterialsClearcoat, KHRMaterialsEmissiveStrength, KHRMaterialsUnlit } from "@gltf-transform/extensions";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { PROP_HUB, buildAircraft } from "./design.mjs";
+import { aoStats, bakeAO } from "./ao.mjs";
 import { fuselageTextures, panelTexture, propDiscTexture } from "./textures.mjs";
 
 
@@ -110,13 +111,16 @@ function primitive(mb, material) {
   const uv = new Float32Array(mb.uv.flat());
   const idx = mb.pos.length > 65535 ? new Uint32Array(mb.idx) : new Uint16Array(mb.idx);
   const acc = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buffer);
-  return doc
+  const prim = doc
     .createPrimitive()
     .setAttribute("POSITION", acc("VEC3", pos))
     .setAttribute("NORMAL", acc("VEC3", nrm))
     .setAttribute("TEXCOORD_0", acc("VEC2", uv))
     .setIndices(acc("SCALAR", idx))
     .setMaterial(material);
+  // Baked ambient occlusion as vertex colour (multiplies the base colour).
+  if (mb.ao) prim.setAttribute("COLOR_0", acc("VEC3", new Float32Array(Array.from(mb.ao).flatMap((x) => [x, x, x]))));
+  return prim;
 }
 
 function meshNode(name, parts, translation) {
@@ -128,6 +132,28 @@ function meshNode(name, parts, translation) {
 }
 
 const a = buildAircraft();
+
+// Bake ambient occlusion across every opaque part, each at its assembled position.
+{
+  const at = (mb, offset = [0, 0, 0]) => ({ mb, offset });
+  const parts = [
+    at(a.fuselage.skin), at(a.fuselage.cowlFace), at(a.fuselage.lining),
+    at(a.interior.seats), at(a.interior.panel), at(a.interior.dark),
+    at(a.interior.pilot.jacket), at(a.interior.pilot.skin), at(a.interior.pilot.headset),
+    at(a.wing.main), at(a.wing.tips), at(a.struts),
+    at(a.tail.fixed), at(a.tail.fin), at(a.tail.dorsal),
+    at(a.gear.tires), at(a.gear.hubs), at(a.gear.pants), at(a.gear.legs), at(a.gear.chrome),
+    at(a.details.metal), at(a.details.black),
+    at(a.wing.ailerons.AileronL.mesh, a.wing.ailerons.AileronL.pivot),
+    at(a.wing.ailerons.AileronR.mesh, a.wing.ailerons.AileronR.pivot),
+    at(a.tail.elevator.mesh, a.tail.elevator.pivot),
+    at(a.tail.rudder.mesh, a.tail.rudder.pivot),
+    at(a.prop.spinner, PROP_HUB), at(a.prop.blades, PROP_HUB), at(a.prop.tips, PROP_HUB),
+  ];
+  const t0 = Date.now();
+  const stats = bakeAO(parts);
+  console.log(`Baked AO: ${stats.vertices.toLocaleString()} vertices, ${stats.rays.toLocaleString()} rays in ${((Date.now() - t0) / 1000).toFixed(1)} s; ${aoStats(parts)}`);
+}
 const root = doc.createNode("Aircraft");
 const scene = doc.createScene("Scene").addChild(root);
 
@@ -212,7 +238,9 @@ const spec = {
     beacon: body(a.lightPos.beacon),
   },
 };
-writeFileSync(SPEC, JSON.stringify(spec, null, 2) + "\n");
+// Only rewrite the spec when it changes, so the dev server doesn't reload the game for nothing.
+const specText = JSON.stringify(spec, null, 2) + "\n";
+if (!existsSync(SPEC) || readFileSync(SPEC, "utf8") !== specText) writeFileSync(SPEC, specText);
 
 const tris = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((s, p) => s + p.getIndices().getCount() / 3, 0);
 console.log(`Wrote ${GLB} (${Math.round(tris).toLocaleString()} triangles) and ${SPEC}`);

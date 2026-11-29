@@ -181,3 +181,5 @@ html, body {
 }
 .travel-regions button:hover { background: var(--accent); }
 .travel-hint { margin: 12px 0 0; font-size: 12px; color: rgba(232, 238, 244, 0.6); }
+.end-flight { font: inherit; font-size: 12px; padding: 4px 10px; margin-left: 8px; border: 1px solid rgba(255,107,74,.6); border-radius: 5px; background: transparent; color: #ff8a6e; cursor: pointer; }
+.end-flight:hover { background: var(--accent); color: #fff; }

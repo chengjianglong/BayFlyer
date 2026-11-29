@@ -11,6 +11,7 @@ import { PhotoLook } from "./env/look";
 import { Controls } from "./input";
 import { Hud } from "./ui/hud";
 import { Minimap } from "./ui/minimap";
+import { type SavedFlight, clearFlight, loadFlight, saveFlight } from "./session";
 import { TravelMenu, fillDestinationSelect } from "./ui/travel";
 import { BAY_BOUNDS, SPAWN_POINTS, type SpawnPoint, ellipsoidToMsl, mslToEllipsoid } from "./geo";
 import { type Vec3, add, deg, dot, normalize, scale } from "./vec";
@@ -109,7 +110,7 @@ function updateSunLight(scene: Cesium.Scene, time: Cesium.JulianDate, sky: Vec3)
   return { darkness: 1 - Cesium.Math.clamp((sinElevation + 0.1) / 0.15, 0, 1), sinElevation };
 }
 
-async function start(spawnIndex: number, token: string) {
+async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
   const status = $("start-status");
   status.textContent = "Connecting to Google Photorealistic 3D Tiles…";
 
@@ -125,7 +126,7 @@ async function start(spawnIndex: number, token: string) {
   const { viewer, tileset } = world;
   const scene = viewer.scene;
 
-  const timeOfDay = new TimeOfDay(viewer, Number(params.get("time") ?? 14.5));
+  const timeOfDay = new TimeOfDay(viewer, resume?.hours ?? Number(params.get("time") ?? 14.5));
   const look = new PhotoLook(tileset);
   if (params.get("water") === "0") look.water = false;
   status.textContent = "Loading aircraft…";
@@ -138,7 +139,7 @@ async function start(spawnIndex: number, token: string) {
   let minimapInVideo = false;
 
   let spawn = spawnIndex;
-  let state = spawnState(SPAWN_POINTS[spawn]);
+  let state = resume ? structuredClone(resume.state) : spawnState(SPAWN_POINTS[spawn]);
   let crashedAt: number | undefined;
   let groundMsl: number | undefined;
   let frame = 0;
@@ -157,6 +158,30 @@ async function start(spawnIndex: number, token: string) {
     state = spawnState(SPAWN_POINTS[spawn]);
     crashedAt = undefined;
     camera.reset();
+  };
+
+  /** After a crash, carry on from just above the crash site, level, on the same heading. */
+  const recoverFromCrash = () => {
+    const carto = Cesium.Cartographic.fromCartesian(new Cesium.Cartesian3(...state.position));
+    const { east, north } = eastNorth(state.position);
+    const heading = (deg(Math.atan2(dot(state.forward, east), dot(state.forward, north))) + 360) % 360;
+    const ground = Math.max(groundMsl ?? 0, 0);
+    state = spawnState({
+      name: "recovery",
+      lon: Cesium.Math.toDegrees(carto.longitude),
+      lat: Cesium.Math.toDegrees(carto.latitude),
+      heightMsl: ground + 300,
+      heading,
+    });
+    groundMsl = undefined;
+    crashedAt = undefined;
+    camera.reset();
+  };
+
+  /** The only way a flight ends: the player chooses to. */
+  const endFlight = () => {
+    clearFlight();
+    location.href = location.pathname; // back to the start screen, without ?autostart
   };
 
   const teleport = (sp: SpawnPoint, speed = 60, throttle = 0.5) => {
@@ -195,6 +220,24 @@ async function start(spawnIndex: number, token: string) {
     (open) => (menuOpen = open),
   );
   controls.on("KeyM", () => travel.toggle());
+  controls.on("KeyX", () => {
+    if (confirm("End this flight and return to the start screen?")) endFlight();
+  });
+  $("end-flight").addEventListener("click", () => endFlight());
+  if (resume) {
+    camera.mode = resume.camera;
+    plane.cockpitView = resume.camera === "cockpit";
+  }
+
+  // If rendering ever fails (e.g. the browser drops the GPU context after a long flight), reload:
+  // the saved flight resumes right where it was.
+  scene.renderError.addEventListener((_scene, error) => {
+    console.error("Render error, resuming flight after reload:", error);
+    saveFlight({ state, spawn, hours: timeOfDay.hours, camera: camera.mode });
+    $("start").hidden = false;
+    $("start-status").textContent = "Graphics hiccup — resuming your flight…";
+    setTimeout(() => location.reload(), 1200);
+  });
   controls.on("Escape", () => travel.open && travel.setOpen(false));
   controls.on("KeyZ", () => minimap.toggleZoom());
 
@@ -254,7 +297,12 @@ async function start(spawnIndex: number, token: string) {
         crashedAt = simTime;
       }
     } else if (crashedAt !== undefined && simTime - crashedAt > RESPAWN_DELAY_S) {
-      respawn();
+      recoverFromCrash();
+    }
+
+    // Save the flight every second so a reload resumes it.
+    if (!recording && ready && crashedAt === undefined && Math.floor(simTime) !== Math.floor(simTime - dt)) {
+      saveFlight({ state, spawn, hours: timeOfDay.hours, camera: camera.mode });
     }
 
     plane.update(state, crashedAt === undefined ? input : NO_INPUT, dt, simTime, sun.darkness, crashedAt === undefined);
@@ -265,7 +313,7 @@ async function start(spawnIndex: number, token: string) {
     const heading = (deg(Math.atan2(dot(state.forward, east), dot(state.forward, north))) + 360) % 360;
     const warning =
       crashedAt !== undefined
-        ? "CRASHED — respawning…"
+        ? "CRASHED — recovering above the crash site…"
         : state.speed < DEFAULT_PARAMS.stallSpeed
           ? "STALL"
           : groundMsl !== undefined && ellipsoidToMsl(carto.height) - groundMsl < 60 && dot(state.forward, sky) < -0.1
@@ -377,14 +425,22 @@ function setupStartScreen() {
   tokenInput.value = storedToken();
   const button = $<HTMLButtonElement>("start-button");
 
-  const go = () => {
+  const go = (resume?: SavedFlight) => {
     button.disabled = true;
     const token = tokenInput.value.trim() || import.meta.env.VITE_CESIUM_ION_TOKEN || "";
     saveToken(tokenInput.value.trim());
-    void start(Number(select.value), token);
+    void start(resume?.spawn ?? Number(select.value), token, resume);
   };
-  button.addEventListener("click", go);
-  if (params.has("autostart")) go();
+  button.addEventListener("click", () => {
+    clearFlight();
+    go();
+  });
+  // A flight in progress survives reloads: pick it straight back up.
+  const saved = params.has("record") || params.has("autostart") ? undefined : loadFlight();
+  if (saved) {
+    $("start-status").textContent = "Resuming your flight…";
+    go(saved);
+  } else if (params.has("autostart")) go();
 }
 
 setupStartScreen();

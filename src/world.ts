@@ -24,6 +24,7 @@ export async function createWorld(container: HTMLElement, ionToken: string | und
     selectionIndicator: false,
     skyAtmosphere: new Cesium.SkyAtmosphere(),
     msaaSamples: 4,
+    showRenderLoopErrors: false, // handled in main.ts: the flight resumes after a reload
   });
 
   const scene = viewer.scene;
@@ -54,8 +55,9 @@ export async function createWorld(container: HTMLElement, ionToken: string | und
     { onlyUsingWithGoogleGeocoder: true },
     {
       maximumScreenSpaceError: 12,
-      cacheBytes: 1536 * 1024 * 1024,
-      maximumCacheOverflowBytes: 1024 * 1024 * 1024,
+      // Bounded so long flights across the whole Bay Area stay within a browser tab's GPU memory.
+      cacheBytes: 768 * 1024 * 1024,
+      maximumCacheOverflowBytes: 384 * 1024 * 1024,
       dynamicScreenSpaceError: true,
       foveatedScreenSpaceError: true,
       preloadFlightDestinations: true,

@@ -151,10 +151,10 @@ function buildWing() {
   const A = WING.aileron;
   const span = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n));
   // Centre section, full chord.
-  wingSegment(main, span(-A.from, A.from, 12), 0, 1);
+  wingSegment(main, span(-A.from, A.from, 28), 0, 1);
   for (const side of [1, -1]) {
     // Outer section ahead of the aileron.
-    wingSegment(main, span(side * A.from, side * A.to, 6), 0, A.hinge);
+    wingSegment(main, span(side * A.from, side * A.to, 10), 0, A.hinge);
     // Tip: full chord, rounding off.
     const tl = [A.to, 5.2, 5.33, 5.43, 5.5].map((x) => side * x);
     wingSegment(tips, tl, 0, 1, { thick: [1, 1, 0.85, 0.55, 0.12], chord: [1, 1, 0.98, 0.93, 0.8], capEnd: true });

@@ -49,7 +49,15 @@ export class Aircraft {
       url: spec.model,
       shadows: Cesium.ShadowMode.ENABLED,
       // Reflections come from a live environment map of the sky around the plane.
-      environmentMapOptions: { maximumPositionEpsilon: 2000, maximumSecondsDifference: 300 },
+      environmentMapOptions: {
+        maximumPositionEpsilon: 2000,
+        maximumSecondsDifference: 300,
+        // The environment map holds only sky; stand in for light bounced up from the Bay and the
+        // land below, which keeps the undersides from going black.
+        groundColor: Cesium.Color.fromCssColorString("#6f7a72"),
+        groundAlbedo: 0.6,
+        brightness: 1.25,
+      },
     });
     scene.primitives.add(model);
     const billboards = scene.primitives.add(new Cesium.BillboardCollection({ scene }));

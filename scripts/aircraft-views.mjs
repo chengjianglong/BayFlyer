@@ -19,13 +19,14 @@ await page.waitForFunction(() => window.flybay?.ready, { timeout: 90_000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await sleep(6000);
 if (process.env.HIDE_HUD) {
-  await page.addStyleTag({ content: ".hud, .help { display: none !important; }" });
+  await page.addStyleTag({ content: ".hud, .help, .minimap { display: none !important; }" });
 }
 const views = [
   ["front34", 35, 10, 14],
   ["side", 90, 2, 15],
   ["rear34", 210, 18, 15],
   ["top", 160, 70, 18],
+  ["below", 120, -18, 10],
 ];
 for (const [name, yaw, pitch, distance] of views) {
   await page.evaluate((o) => Object.assign(window.flybay.camera.orbit, o, { autoRotate: false }), { yaw, pitch, distance });

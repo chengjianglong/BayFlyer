@@ -10,6 +10,7 @@ const VIEWS = [
   { name: "oakland", lon: -122.372, lat: 37.808, alt: 300, heading: 100, time: 14.5, camera: "chase" },
   { name: "goldengate", lon: -122.4955, lat: 37.8175, alt: 260, heading: 85, time: 15.6, camera: "orbit", orbit: [150, 10, 15] },
   { name: "napa", lon: -122.3, lat: 38.32, alt: 700, heading: 325, time: 15.4, camera: "chase" },
+  { name: "halfmoon", lon: -122.5, lat: 37.45, alt: 350, heading: 330, time: 16.3, camera: "chase" },
   { name: "sunset", lon: -122.357, lat: 37.8045, alt: 270, heading: 228, time: 16.75, camera: "chase" },
 ];
 
