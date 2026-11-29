@@ -21,7 +21,8 @@
     "icons": "node scripts/make-icons.mjs",
     "record:demo": "node scripts/record-demo.mjs",
     "mac:dev": "npm run build && electron .",
-    "mac:package": "npm run build && node scripts/desktop-package.mjs"
+    "mac:package": "npm run build && node scripts/desktop-package.mjs",
+    "ios:release": "node scripts/ios-release.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.3",

@@ -241,6 +241,8 @@ BayFlyer is a native app on iPad and iPhone. It has been tested on an iPad (10th
 4. On the device, open **Settings → General → VPN & Device Management** and trust the developer.
 
 `npm run ios:install` does all of this from the terminal when the login keychain is unlocked.
+**Support BayFlyer (tips).** BayFlyer is free with no ads. In the iPhone and iPad app, **♥ Support BayFlyer** (on the launch screen, and in the pause menu) offers three optional one-time tips: consumable in-app purchases that unlock nothing. They use StoreKit 2 through a small native Capacitor plugin (`ios/App/App/TipJar.swift`). Builds run from Xcode use `ios/App/App/BayFlyer.storekit`, so tips can be tested without App Store Connect. In the browser, `?tips=demo` simulates the store.
+
 **Update reminder.** Once BayFlyer is on the App Store, the installed app checks for a newer version on the launch screen, at most once a day, using Apple's public lookup by bundle id. If one is available and your iOS can install it, a small card offers **Update** (it opens the App Store page) or **Later** (it asks again in 3 days). The browser version always runs the latest build, so it never checks. The app's version comes from `package.json`, and `npm run ios:sync` copies it into the iOS project (`scripts/sync-version.mjs`), so it is the version the App Store knows. To see the card without a release, add `?update=9.9` to the URL.
 
 With a free (personal) Apple ID, iOS keeps a developer-installed app for 7 days. A paid Apple Developer account extends that to a year and allows TestFlight.
@@ -354,6 +356,8 @@ Google Photorealistic 3D Tiles ──(Cesium ion)──► CesiumJS viewer (glob
 | `src/ui/startScreen.ts` | Launch screen: destinations, time of day, settings |
 | `src/ui/touch.ts`, `src/platform.ts` | Touch controls, and per-device detection and quality |
 | `src/ui/minimap.ts`, `src/ui/travel.ts`, `src/ui/hud.ts` | Minimap, travel menu, HUD |
+| `src/ui/support.ts`, `ios/App/App/TipJar.swift` | Support BayFlyer: tips as StoreKit 2 in-app purchases |
+| `docs/appstore/` | App Store listing, screenshots, privacy policy, publishing steps; `npm run ios:release` |
 | `src/update.ts` | App Store update reminder (installed iPhone/iPad app) |
 | `src/session.ts`, `src/migrateStorage.ts` | Flight resume across reloads; settings carried over from the old name |
 | `src/geo.ts` | 23 destinations by region, geoid offset, Bay Area bounds |
@@ -392,6 +396,8 @@ With the stable build served on :4173:
 npm run smoke                    # headless Chrome: loads the Bay, flies, sunset/night/cockpit screenshots
 npm run check:crash              # dives into the Bay, verifies crash + recovery
 node scripts/soak.mjs            # continuous flight: reload resume, crash recovery, Esc pause, region jumps, End flight
+node scripts/support-check.mjs   # tip jar UI with the simulated store: launch screen + pause menu, purchase, thanks; not in the browser
+node scripts/appstore-shots.mjs  # App Store screenshots (iPhone 6.9", iPad 13") -> docs/appstore/
 node scripts/update-check.mjs    # App Store update card: shows for a newer version, Later/Update, never in the browser
 node scripts/no-oit-check.mjs    # renders every weather preset without order-independent translucency (as on iPad 10th gen)
 node scripts/mac-check.mjs       # the Mac app (APP=desktop/release/mac-universal/BayFlyer.app for the packaged one)
@@ -421,7 +427,8 @@ HIDE_HUD=1 node scripts/aircraft-views.mjs 15.75   # aircraft beauty shots from 
 - [x] Live air traffic (adsb.lol, via a small CORS proxy)
 - [x] Ships and animated water; ring courses with timed challenges; minimap; settings
 - [x] Fly over any address: start address or general location, optional destination, autopilot with safe heights
-- [ ] App Store / TestFlight release; Developer ID signing and notarization for the Mac app
+- [x] App Store readiness: tip jar (in-app purchases), privacy manifest, release script, screenshots, listing and privacy policy (`docs/appstore/`)
+- [ ] App Store release (App Store Connect steps in [`docs/appstore/README.md`](docs/appstore/README.md)); Developer ID signing and notarization for the Mac app
 
 ## Developer
 
