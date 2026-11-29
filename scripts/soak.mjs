@@ -87,10 +87,24 @@ while (Date.now() < end) {
   tick++;
 }
 
-// 4) The player ends the flight on purpose: back to the start screen, and no resume afterwards.
+// 4) Esc pauses (the aircraft stops) and Esc again resumes.
+await page.keyboard.press("Escape");
+await sleep(300);
+const p0 = (await status()).pos;
+await sleep(2000);
+const p1 = (await status()).pos;
+const pausedOk = (await page.evaluate(() => window.flybay.paused)) && Math.hypot(...p1.map((x, i) => x - p0[i])) < 1;
+await page.keyboard.press("Escape");
+await sleep(1500);
+const p2 = (await status()).pos;
+check(pausedOk && Math.hypot(...p2.map((x, i) => x - p1[i])) > 20, "Esc pauses the flight (aircraft stops) and Esc resumes it");
+
+// 5) The player ends the flight on purpose: back to the start screen, and no resume afterwards.
 await page.keyboard.press("KeyM");
 await sleep(200);
 await page.click("#end-flight");
+await page.waitForSelector("#pause-end-yes", { visible: true });
+await page.click("#pause-end-yes");
 await page.waitForSelector("#start-button");
 await sleep(1500);
 const ended = await page.evaluate(() => !document.getElementById("start").hidden && !window.flybay);

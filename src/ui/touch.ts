@@ -28,35 +28,51 @@ export class TouchControls {
     private readonly root: HTMLElement,
     private readonly actions: Record<string, () => void>,
   ) {
+    const zone = root.querySelector<HTMLElement>(".stick-zone")!;
     const stick = root.querySelector<HTMLElement>(".stick")!;
     const knob = root.querySelector<HTMLElement>(".stick-knob")!;
     const throttle = root.querySelector<HTMLElement>(".throttle")!;
     const lever = root.querySelector<HTMLElement>(".throttle-lever")!;
 
+    // Floating stick: wherever the left thumb lands becomes the stick's centre, so there's no need
+    // to look down and find it. On release it glides back to its resting place.
+    let centre = { x: 0, y: 0 };
     const stickMove = (e: PointerEvent) => {
-      const r = stick.getBoundingClientRect();
-      const radius = r.width / 2;
-      let x = (e.clientX - (r.left + radius)) / radius;
-      let y = (e.clientY - (r.top + radius)) / radius;
+      const radius = stick.getBoundingClientRect().width / 2;
+      let x = (e.clientX - centre.x) / radius;
+      let y = (e.clientY - centre.y) / radius;
       const len = Math.hypot(x, y);
       if (len > 1) [x, y] = [x / len, y / len];
       this.stick = { x, y };
       knob.style.transform = `translate(${x * radius * 0.6}px, ${y * radius * 0.6}px)`;
     };
-    stick.addEventListener("pointerdown", (e) => {
+    zone.addEventListener("pointerdown", (e) => {
+      if (this.stickPointer !== null) return;
       this.stickPointer = e.pointerId;
-      capture(stick, e.pointerId);
+      capture(zone, e.pointerId);
+      const zr = zone.getBoundingClientRect();
+      const half = stick.getBoundingClientRect().width / 2;
+      // Keep the whole stick on screen.
+      const cx = Math.min(Math.max(e.clientX, zr.left + half + 8), zr.right - half - 8);
+      const cy = Math.min(Math.max(e.clientY, zr.top + half + 8), zr.bottom - half - 8);
+      centre = { x: cx, y: cy };
+      stick.classList.add("active");
+      stick.style.left = `${cx - zr.left - half}px`;
+      stick.style.top = `${cy - zr.top - half}px`;
+      stick.style.bottom = "auto";
       stickMove(e);
     });
-    stick.addEventListener("pointermove", (e) => e.pointerId === this.stickPointer && stickMove(e));
+    zone.addEventListener("pointermove", (e) => e.pointerId === this.stickPointer && stickMove(e));
     const stickUp = (e: PointerEvent) => {
       if (e.pointerId !== this.stickPointer) return;
       this.stickPointer = null;
       this.stick = { x: 0, y: 0 };
       knob.style.transform = "";
+      stick.classList.remove("active");
+      stick.style.left = stick.style.top = stick.style.bottom = "";
     };
-    stick.addEventListener("pointerup", stickUp);
-    stick.addEventListener("pointercancel", stickUp);
+    zone.addEventListener("pointerup", stickUp);
+    zone.addEventListener("pointercancel", stickUp);
 
     const throttleMove = (e: PointerEvent) => {
       const r = throttle.getBoundingClientRect();
@@ -77,11 +93,16 @@ export class TouchControls {
         e.preventDefault();
         const name = btn.dataset.action!;
         if (name === "tilt") void this.toggleTilt(btn);
+        else if (name === "help") this.showHelp();
         else this.actions[name]?.();
       });
     }
 
     window.addEventListener("deviceorientation", (e) => this.onOrientation(e));
+
+    document.getElementById("touch-help-close")?.addEventListener("click", () => this.hideHelp());
+    // A hardware keyboard (e.g. an iPad Magic Keyboard): show the key guide like on a Mac.
+    window.addEventListener("keydown", () => document.body.classList.add("has-keyboard"), { once: true });
   }
 
   private lever: HTMLElement;
@@ -95,6 +116,43 @@ export class TouchControls {
   show() {
     this.root.hidden = false;
     document.body.classList.add("touch-ui");
+    // First flight on this device: explain the controls once.
+    let seen = false;
+    try {
+      seen = localStorage.getItem("flybay.touchHelpSeen") === "1";
+    } catch {
+      /* ignore */
+    }
+    if (!seen) this.showHelp();
+  }
+
+  /** True while the help card is open (the game pauses). */
+  helpOpen = false;
+  onHelpToggle: (open: boolean) => void = () => {};
+
+  showHelp() {
+    const el = document.getElementById("touch-help");
+    if (!el) return;
+    el.hidden = false;
+    this.helpOpen = true;
+    this.onHelpToggle(true);
+  }
+
+  hideHelp() {
+    const el = document.getElementById("touch-help");
+    if (el) el.hidden = true;
+    this.helpOpen = false;
+    this.onHelpToggle(false);
+    try {
+      localStorage.setItem("flybay.touchHelpSeen", "1");
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** True while a thumb is on the stick (or tilt steering is on). */
+  get steering(): boolean {
+    return this.stickPointer !== null || this.tilt;
   }
 
   private async toggleTilt(btn: HTMLButtonElement) {

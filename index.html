@@ -27,18 +27,51 @@
     </div>
     <div id="help" class="help" hidden>
       W/S throttle &middot; arrows or mouse: pitch &amp; roll &middot; A/D yaw &middot; C cockpit &middot; P photo orbit &middot;
-      T/G time &middot; M travel &middot; Z map zoom &middot; X end flight &middot; R respawn &middot; click to steer with mouse
+      T/G time &middot; M travel &middot; Z map zoom &middot; Esc pause / stop &middot; R respawn &middot; click to steer with mouse
     </div>
     <canvas id="minimap" class="minimap" hidden></canvas>
+    <button id="pause-button" class="pause-button" type="button" hidden aria-label="Pause or stop flying">&#10073;&#10073; Pause</button>
+    <div id="pause-menu" class="pause-menu" hidden>
+      <div class="pause-card">
+        <div class="pause-main">
+          <h2>Paused</h2>
+          <button type="button" id="pause-resume" class="primary">Resume flying</button>
+          <button type="button" id="pause-travel">Fly somewhere else&hellip;</button>
+          <button type="button" id="pause-end" class="danger">End flight</button>
+        </div>
+        <div class="pause-confirm" hidden>
+          <h2>End this flight?</h2>
+          <p>You'll return to the start screen.</p>
+          <button type="button" id="pause-end-yes" class="danger">End flight</button>
+          <button type="button" id="pause-end-no" class="primary">Keep flying</button>
+        </div>
+      </div>
+    </div>
     <div id="touch-controls" class="touch-controls" hidden>
-      <div class="stick" aria-label="Flight stick: drag to pitch and roll"><div class="stick-knob"></div></div>
+      <div class="stick-zone" aria-label="Flight stick: put your left thumb anywhere here and drag"></div>
+      <div class="stick"><div class="stick-knob"></div></div>
       <div class="throttle" aria-label="Throttle"><div class="throttle-track"></div><div class="throttle-lever"></div><span>THR</span></div>
       <div class="touch-buttons">
+        <button type="button" data-action="pause" aria-label="Pause or stop flying">&#10073;&#10073;</button>
         <button type="button" data-action="camera" aria-label="Change camera">CAM</button>
         <button type="button" data-action="travel" aria-label="Travel menu">MAP</button>
         <button type="button" data-action="later" aria-label="Later in the day">+1h</button>
         <button type="button" data-action="earlier" aria-label="Earlier in the day">−1h</button>
         <button type="button" data-action="tilt" aria-label="Tilt to steer">TILT</button>
+        <button type="button" data-action="help" aria-label="How to fly">?</button>
+      </div>
+    </div>
+    <div id="touch-help" class="touch-help" hidden>
+      <div class="touch-help-card">
+        <h2>How to fly</h2>
+        <div class="touch-help-grid">
+          <div><b>Left thumb</b> anywhere on the left half: the stick appears under it.<br>Drag <b>down</b> to climb, <b>up</b> to dive, <b>sideways</b> to turn.</div>
+          <div><b>Right thumb</b> on the throttle: slide up for more speed.</div>
+          <div><b>Let go</b> and the plane levels itself: wings and nose.</div>
+          <div><b>&#10073;&#10073;</b> pause, or stop flying any time &middot; <b>CAM</b> cockpit / chase / photo &middot; <b>MAP</b> fly anywhere, end flight &middot; <b>&plusmn;1h</b> time of day &middot; <b>TILT</b> steer by tilting &middot; tap the <b>map</b> to zoom</div>
+          <div class="touch-help-keys">Magic Keyboard works too: W/S throttle, arrows steer, C cockpit, M map, T/G time, Esc pause.</div>
+        </div>
+        <button type="button" id="touch-help-close">Got it</button>
       </div>
     </div>
     <div id="rotate-hint" class="rotate-hint">Turn your phone sideways for the best view</div>

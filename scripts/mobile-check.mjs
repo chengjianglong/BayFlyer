@@ -30,6 +30,12 @@ for (const name of DEVICES) {
   await page.waitForFunction(() => window.flybay?.ready, null, { timeout: 120_000 });
   await page.waitForTimeout(6000);
 
+  // First flight: the "How to fly" card explains the touch controls, and the game waits for it.
+  check(await page.evaluate(() => !document.getElementById("touch-help").hidden), "first flight shows the How-to-fly card");
+  await page.screenshot({ path: `test-output/mobile/${tag}-0b-help.png` });
+  await page.tap("#touch-help-close");
+  check(await page.evaluate(() => document.getElementById("touch-help").hidden), "Got it closes the card");
+
   const q = await page.evaluate(() => window.flybay.quality);
   check(q.touch, `touch UI on (${q.device} profile: SSE ${q.maximumScreenSpaceError}, cache ${q.cacheMB} MB, MSAA ${q.msaaSamples})`);
   const visible = await page.evaluate(() => ({
@@ -47,11 +53,13 @@ for (const name of DEVICES) {
     ev("pointerdown", y + 10);
     ev("pointerup", y + 10);
   }, { x: thr.x + thr.width / 2, y: thr.y });
-  // Stick: hold hard right for half a second.
+  // Floating stick: put the thumb somewhere in the middle of the left half (not on the drawn stick)
+  // and push hard right for half a second.
+  const zone = await page.locator(".stick-zone").boundingBox();
   const stick = await page.locator(".stick").boundingBox();
-  const cx = stick.x + stick.width / 2, cy = stick.y + stick.height / 2;
+  const cx = zone.x + zone.width * 0.55, cy = zone.y + zone.height * 0.45;
   await page.evaluate(({ cx, cy, r }) => {
-    const el = document.querySelector(".stick");
+    const el = document.querySelector(".stick-zone");
     const ev = (type, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 9, clientX: x, clientY: y, bubbles: true, pointerType: "touch" }));
     ev("pointerdown", cx, cy);
     ev("pointermove", cx + r, cy);
@@ -65,8 +73,30 @@ for (const name of DEVICES) {
     return (Math.atan2(-dot(right, sky), dot(s.up, sky)) * 180) / Math.PI;
   });
   await page.screenshot({ path: `test-output/mobile/${tag}-2-bank.png` });
-  await page.evaluate(() => document.querySelector(".stick").dispatchEvent(new PointerEvent("pointerup", { pointerId: 9, bubbles: true })));
-  check(banked > 15, `virtual stick banks the aircraft right (${banked.toFixed(0)}°)`);
+  const moved = await page.evaluate(() => document.querySelector(".stick").classList.contains("active"));
+  await page.evaluate(() => document.querySelector(".stick-zone").dispatchEvent(new PointerEvent("pointerup", { pointerId: 9, bubbles: true })));
+  check(banked > 15, `floating stick (thumb anywhere on the left) banks right (${banked.toFixed(0)}°)`);
+  check(moved, "the stick appears under the thumb");
+
+  // Pull back to climb, let go, and the nose levels itself.
+  const pitch = () =>
+    page.evaluate(() => {
+      const s = window.flybay.state;
+      const sky = s.position.map((x) => x / Math.hypot(...s.position));
+      return (Math.asin(s.forward[0] * sky[0] + s.forward[1] * sky[1] + s.forward[2] * sky[2]) * 180) / Math.PI;
+    });
+  await page.evaluate(({ cx, cy, r }) => {
+    const el = document.querySelector(".stick-zone");
+    const ev = (type, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 11, clientX: x, clientY: y, bubbles: true, pointerType: "touch" }));
+    ev("pointerdown", cx, cy);
+    ev("pointermove", cx, cy + r * 0.8);
+  }, { cx, cy, r: stick.width / 2 });
+  await page.waitForTimeout(900);
+  const climbing = await pitch();
+  await page.evaluate(() => document.querySelector(".stick-zone").dispatchEvent(new PointerEvent("pointerup", { pointerId: 11, bubbles: true })));
+  await page.waitForTimeout(4000);
+  const settled = await pitch();
+  check(climbing > 8 && Math.abs(settled) < 4, `nose levels itself after letting go (${climbing.toFixed(0)}° climb -> ${settled.toFixed(1)}°)`);
 
   // Buttons: camera cycles, MAP opens the travel menu.
   await page.tap('[data-action="camera"]');
@@ -84,6 +114,36 @@ for (const name of DEVICES) {
   await page.waitForTimeout(6000);
   check(await page.evaluate(() => document.getElementById("hud-spawn").textContent === "Napa Valley"), "travel by tap works (Napa Valley)");
   await page.screenshot({ path: `test-output/mobile/${tag}-5-napa.png` });
+
+  // A hardware keyboard (iPad Magic Keyboard): keys fly the plane and the key guide appears.
+  await page.keyboard.down("KeyC");
+  await page.keyboard.up("KeyC");
+  const kb = await page.evaluate(() => ({
+    guide: getComputedStyle(document.getElementById("help")).display !== "none",
+    mode: window.flybay.camera.mode,
+  }));
+  check(kb.guide, "a hardware keyboard shows the key guide, as on a Mac");
+
+  // Stop flying any time: pause freezes the aircraft; Resume continues; End flight asks once.
+  const pos = () => page.evaluate(() => window.flybay.state.position);
+  await page.tap('[data-action="pause"]');
+  const a = await pos();
+  await page.waitForTimeout(1500);
+  const b = await pos();
+  check((await page.evaluate(() => window.flybay.paused)) && Math.hypot(...b.map((x, i) => x - a[i])) < 1, "pause button stops the flight");
+  await page.screenshot({ path: `test-output/mobile/${tag}-6-paused.png` });
+  await page.tap("#pause-end");
+  check(await page.isVisible("#pause-end-yes"), "End flight asks for confirmation");
+  await page.screenshot({ path: `test-output/mobile/${tag}-7-confirm.png` });
+  await page.tap("#pause-end-no");
+  await page.waitForTimeout(1200);
+  const c = await pos();
+  check(!(await page.evaluate(() => window.flybay.paused)) && Math.hypot(...c.map((x, i) => x - b[i])) > 20, "Keep flying resumes the flight");
+  await page.tap('[data-action="pause"]');
+  await page.tap("#pause-end");
+  await page.tap("#pause-end-yes");
+  await page.waitForFunction(() => !document.getElementById("start").hidden && !window.flybay, null, { timeout: 15000 }).catch(() => {});
+  check(await page.evaluate(() => !document.getElementById("start").hidden && !window.flybay), "End flight returns to the start screen");
 
   check(errors.length === 0, errors.length ? `page errors: ${[...new Set(errors)].slice(0, 3).join(" | ")}` : "no page errors");
   await context.close();

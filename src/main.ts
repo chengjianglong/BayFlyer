@@ -2,7 +2,7 @@ import * as Cesium from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
 
 import { createWorld } from "./world";
-import { DEFAULT_PARAMS, type FlightInput, type FlightState, NO_INPUT, step } from "./flight/model";
+import { DEFAULT_PARAMS, type FlightInput, type FlightState, NO_INPUT, pitchDeg, step } from "./flight/model";
 import { Aircraft } from "./flight/aircraft";
 import { type AutopilotTarget, autopilot } from "./flight/autopilot";
 import { FlightCamera } from "./flight/camera";
@@ -231,10 +231,33 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
     (open) => (menuOpen = open),
   );
   controls.on("KeyM", () => travel.toggle());
-  controls.on("KeyX", () => {
-    if (confirm("End this flight and return to the start screen?")) endFlight();
+  // Pause menu: stop flying at any moment, friendly and reversible.
+  let pauseOpen = false;
+  const pauseMenu = $("pause-menu");
+  const showConfirm = (on: boolean) => {
+    (pauseMenu.querySelector(".pause-main") as HTMLElement).hidden = on;
+    (pauseMenu.querySelector(".pause-confirm") as HTMLElement).hidden = !on;
+  };
+  const setPaused = (open: boolean, confirmEnd = false) => {
+    if (open && travel.open) travel.setOpen(false);
+    pauseOpen = open;
+    pauseMenu.hidden = !open;
+    showConfirm(open && confirmEnd);
+    if (open && document.pointerLockElement) document.exitPointerLock();
+    if (open) ($(confirmEnd ? "pause-end-no" : "pause-resume") as HTMLButtonElement).focus();
+  };
+  $("pause-button").addEventListener("click", () => setPaused(true));
+  $("pause-resume").addEventListener("click", () => setPaused(false));
+  $("pause-travel").addEventListener("click", () => {
+    setPaused(false);
+    travel.setOpen(true);
   });
-  $("end-flight").addEventListener("click", () => endFlight());
+  $("pause-end").addEventListener("click", () => showConfirm(true));
+  $("pause-end-no").addEventListener("click", () => setPaused(false));
+  $("pause-end-yes").addEventListener("click", () => endFlight());
+  pauseMenu.addEventListener("click", (e) => e.target === pauseMenu && setPaused(false));
+  controls.on("KeyX", () => setPaused(true, true));
+  $("end-flight").addEventListener("click", () => setPaused(true, true));
   if (resume) {
     camera.mode = resume.camera;
     plane.cockpitView = resume.camera === "cockpit";
@@ -249,13 +272,18 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
     $("start-status").textContent = "Graphics hiccup — resuming your flight…";
     setTimeout(() => location.reload(), 1200);
   });
-  controls.on("Escape", () => travel.open && travel.setOpen(false));
+  // Esc: close the travel menu, close the pause menu, or pause.
+  controls.on("Escape", () => {
+    if (travel.open) travel.setOpen(false);
+    else setPaused(!pauseOpen);
+  });
   controls.on("KeyZ", () => minimap.toggleZoom());
   $("minimap").addEventListener("click", () => minimap.toggleZoom());
 
   // Touch controls for iPhone and iPad.
   const touch = quality.touch
     ? new TouchControls($("touch-controls"), {
+        pause: () => setPaused(true),
         camera: cycleCamera,
         travel: () => travel.toggle(),
         later: () => (timeOfDay.hours += 1),
@@ -263,6 +291,8 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
       })
     : undefined;
   touch?.setThrottleLever(state.throttle, true);
+  let helpOpen = false;
+  if (touch) touch.onHelpToggle = (open) => (helpOpen = open);
 
   // Hold the plane still until the city around the spawn point has streamed in.
   plane.update(state, NO_INPUT, 0, 0, 0, true);
@@ -276,6 +306,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
     if (!recording) {
       hud.show();
       minimap.show();
+      $("pause-button").hidden = false;
       touch?.show();
     }
   };
@@ -290,7 +321,7 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
     const now = performance.now();
     const wallDt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    const dt = recording ? (simPaused ? 0 : fixedDt) : menuOpen ? 0 : wallDt;
+    const dt = recording ? (simPaused ? 0 : fixedDt) : menuOpen || helpOpen || pauseOpen ? 0 : wallDt;
     simTime += dt;
     frame++;
 
@@ -302,6 +333,11 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
       const t = touch.read();
       input.pitch += t.pitch;
       input.roll += t.roll;
+      // Hands off the stick: level the nose as well as the wings (the keyboard's quick taps do this
+      // naturally; a thumb tends to leave the nose up or down).
+      if (!touch.steering && Math.abs(input.pitch) < 0.05) {
+        input.pitch += Math.max(-0.35, Math.min(0.35, -pitchDeg(state, sky) * 0.05));
+      }
       // The touch throttle is a lever (absolute position): steer the throttle toward it.
       if (touch.throttleTarget !== undefined) {
         input.throttle += Math.max(-1, Math.min(1, (touch.throttleTarget - state.throttle) * 6));
@@ -443,6 +479,9 @@ async function start(spawnIndex: number, token: string, resume?: SavedFlight) {
       },
       get crashed() {
         return crashedAt !== undefined;
+      },
+      get paused() {
+        return pauseOpen;
       },
       get ready() {
         return ready;
